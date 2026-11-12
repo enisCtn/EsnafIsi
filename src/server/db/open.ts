@@ -2,6 +2,7 @@ import Database from 'better-sqlite3-multiple-ciphers'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fs from 'node:fs'
+import path from 'node:path'
 
 export function openDatabase(
   filePath: string | ':memory:',
