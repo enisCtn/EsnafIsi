@@ -1,0 +1,19 @@
+:root {
+  --bg: #F6F4EF;
+  --surface: #FFFFFF;
+  --ink: #1F2328;
+  --muted: #5B6168;
+  --line: #D9D5CC;
+  --green: #1E7B45;
+  --green-bg: #E6F2EA;
+  --red: #B42318;
+  --red-bg: #FBEAE8;
+  --amber: #8A5A00;
+  --amber-bg: #FFF3D6;
+  --focus: #1F5FBF;
+  --radius: 6px;
+
+  --font-base: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-size-base: 20px;
+  --line-height-base: 1.4;
+}
