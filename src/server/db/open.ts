@@ -7,7 +7,7 @@ import path from 'node:path'
 export function openDatabase(
   filePath: string | ':memory:',
   key: string,
-  migrationsFolder?: string
+  migrationsFolder: string = path.resolve(__dirname, 'migrations')
 ): Database.Database {
   const db = new Database(filePath)
   try {
@@ -22,8 +22,7 @@ export function openDatabase(
 
     db.pragma('foreign_keys = ON')
 
-    // TODO(Task 2): make migrations mandatory
-    if (migrationsFolder && fs.existsSync(path.join(migrationsFolder, 'meta', '_journal.json'))) {
+    if (migrationsFolder) {
       const orm = drizzle(db)
       migrate(orm, { migrationsFolder })
     }
