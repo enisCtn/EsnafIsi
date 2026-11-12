@@ -1,0 +1,66 @@
+Copyright (c) 2026 Esnafİşi Project Author. All Rights Reserved.
+Tüm Hakları Saklıdır.
+
+================================================================================
+1. PORTFOLIO & DEMONSTRATION SHOWCASE NOTICE (ENGLISH)
+================================================================================
+
+This software repository ("Esnafİşi") is published publicly SOLELY for personal
+portfolio, architectural demonstration, and educational review purposes.
+
+NO LICENSE IS GRANTED FOR COMMERCIAL, PRODUCTION, OR THIRD-PARTY USE:
+- You may view and inspect the source code in this repository for evaluation or
+  educational review.
+- You may NOT copy, modify, redistribute, sublicense, sell, package, deploy, or
+  use this software (in whole or in part) in any commercial, retail, business,
+  or production environment without prior explicit written permission from the
+  copyright holder.
+
+DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY ("AS IS"):
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OF FINANCIAL CALCULATIONS, TAX/FISCAL
+COMPLIANCE, DATA INTEGRITY, AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, FINANCIAL LOSS, ACCOUNTING DISCREPANCY, DATA LOSS, TAX PENALTY, OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+NOT A CERTIFIED FISCAL / TAX DEVICE:
+This software is an internal portfolio prototype and is NOT a government-approved
+fiscal cash register (ÖKC / Yazar Kasa POS) or certified e-Invoicing / tax
+reporting system in any jurisdiction.
+
+================================================================================
+2. PORTFÖY VE GÖSTERİM AMAÇLI YAYIN VE SORUMLULUK REDDİ BEYANI (TÜRKÇE)
+================================================================================
+
+Bu yazılım deposu ("Esnafİşi"), YALNIZCA yazılım mimarisi gösterimi, kişisel
+portföy sunumu ve teknik inceleme amacıyla herkese açık olarak paylaşılmıştır.
+
+TİCARİ VEYA ÜRETİM AMAÇLI KULLANIM İZNİ VERİLMEMEKTEDİR:
+- Bu depodaki kaynak kodları teknik değerlendirme ve inceleme amacıyla
+  görüntüleyebilirsiniz.
+- Telif hakkı sahibinin önceden yazılı izni olmaksızın bu yazılımın tamamını
+  veya bir kısmını kopyalayamaz, değiştiremez, yeniden dağıtamaz, satamaz veya
+  herhangi bir gerçek işletmede / ticari faaliyette kullanamazsınız.
+
+GARANTİ VE SORUMLULUK REDDİ ("OLDUĞU GİBİ" SUNUM):
+BU YAZILIM, TİCARİ ELVERİŞLİLİK, BELİRLİ BİR AMACA UYGUNLUK, FİNANSAL / KASA /
+VERESİYE HESAPLAMALARININ DOĞRULUĞU, VERİ BÜTÜNLÜĞÜ VEYA İHLAL ETMEME GARANTİLERİ
+DAHİL ANCAK BUNLARLA SINIRLI OLMAMAK ÜZERE, AÇIK VEYA ZIMNİ HİÇBİR GARANTİ
+VERİLMEKSİZİN "OLDUĞU GİBİ" (AS-IS) SUNULMAKTADIR.
+
+YAZILIM GELİŞTİRİCİSİ VEYA TELİF HAKKI SAHİBİ; BU YAZILIMIN KULLANIMINDAN,
+HESAPLAMA HATALARINDAN, VERİ VEYA YEDEK KAYBINDAN, DONANIM UYUMSUZLUĞUNDAN VEYA
+YAZILIMLA BAĞLANTILI DİĞER İŞLEMLERDEN KAYNAKLANAN HİÇBİR DOĞRUDAN, DOLAYLI,
+ÖZEL VEYA SONUÇ OLARAK ORTAYA ÇIKAN ZARARDAN, MADDİ KAYIPTAN VEYA İŞLETME
+ZARARINDAN HİÇBİR KOŞULDA SORUMLU TUTULAMAZ.
+
+MALİ ONAY VE VERGİ MEVZUATI UYARISI:
+Bu yazılım bir portföy prototipidir; T.C. Hazine ve Maliye Bakanlığı / Gelir
+İdaresi Başkanlığı (GİB) onaylı bir Ödeme Kaydedici Cihaz (ÖKC / Yazar Kasa)
+veya resmi muhasebe / e-Belge yazılımı DEĞİLDİR ve resmi mali belge yerine
+geçmez.

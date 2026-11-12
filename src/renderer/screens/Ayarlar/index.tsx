@@ -545,6 +545,27 @@ export const AyarlarScreen: React.FC = () => {
             </Button>
           </div>
         )}
+
+        {/* Full-Width Legal Disclaimer & Copyright Card */}
+        <div
+          style={{
+            gridColumn: '1 / -1',
+            background: 'var(--bg)',
+            padding: '18px 24px',
+            borderRadius: 'var(--radius)',
+            border: '2px solid var(--line)',
+            color: 'var(--muted)',
+            fontSize: 13,
+            lineHeight: 1.5
+          }}
+        >
+          <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 14, marginBottom: 4 }}>
+            Yasal Uyarı, Telif Hakkı ve Sorumluluk Reddi Beyanı (Portföy & Teknik Gösterim Sürümü)
+          </div>
+          <div>
+            Bu yazılım yalnızca yazılım mimarisi gösterimi ve portföy sunumu amacıyla geliştirilmiş bir prototiptir; ticari kullanım için lisanslanmamıştır ve GİB onaylı resmi bir Ödeme Kaydedici Cihaz (ÖKC / Yazar Kasa) veya resmi muhasebe sistemi <strong>değildir</strong>. Yazılım hiçbir garanti verilmeksizin <strong>&ldquo;OLDUĞU GİBİ&rdquo; (AS-IS)</strong> sunulmaktadır; geliştirici kasa, veresiye, stok hesaplamaları veya veri kaybı dahil hiçbir maddi/ticari zarardan sorumlu tutulamaz. Arayüzdeki tüm SVG ikonlar özgün olarak tasarlanmış olup örnek veriler tamamen kurgusaldır. © 2026 Tüm Hakları Saklıdır.
+          </div>
+        </div>
       </div>
 
       {/* USB Seçim Modal */}

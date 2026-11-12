@@ -92,7 +92,7 @@ flowchart LR
 
 ## Proposed Changes
 
-The project root is `C:\Users\enisc\OneDrive\Desktop\EsnafIsi`. Everything below is new.
+The project root is `./EsnafIsi`. Everything below is new.
 
 ### 1. Project foundation
 #### [NEW] `package.json`, `electron.vite.config.ts`, `tsconfig*.json`, `electron-builder.yml`, `.gitignore`
@@ -176,8 +176,8 @@ A permanent big tab bar, with no nested menus:
 ├──────────────────────────────────────────────────────────────────────────┤
 │  Barkod okutun veya ürün adı yazın: [_______________________]            │
 │ ┌──────────────────────────────────────┐ ┌───────────────────────────┐   │
-│ │ Sütaş Süt 1L        2 x ₺32,50  65,00│ │ [EKMEK] [YUMURTA] [SİMİT] │   │
-│ │ Ülker Çikolata      1 x ₺25,00  25,00│ │ [MAYDANOZ] [POĞAÇA] [ ... ]│   │
+│ │ Günlük Süt 1L       2 x ₺32,50  65,00│ │ [EKMEK] [YUMURTA] [SİMİT] │   │
+│ │ Çikolatalı Gofret   1 x ₺25,00  25,00│ │ [MAYDANOZ] [POĞAÇA] [ ... ]│   │
 │ │                                      │ └───────────────────────────┘   │
 │ │ TOPLAM                      ₺ 90,00  │  [F1 NAKİT] [F2 KART]           │
 │ └──────────────────────────────────────┘  [F3 VERESİYE] [F4 PARÇALI]     │

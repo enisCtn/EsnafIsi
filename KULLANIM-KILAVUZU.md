@@ -1,6 +1,10 @@
 # Esnaf İşi V1 — Kullanım Kılavuzu
 
-Esnaf İşi, küçük ve orta ölçekli bakkal, market ve şarküteri esnafı için tasarlanmış; tamamen internetsiz (çevrimdışı) çalışan, USB barkod okuyucu uyumlu, veresiye defterli, stok ve SKT (Son Kullanma Tarihi) takipli ve askeri düzeyde şifreli otomatik yedekleme özellikli masaüstü yönetim sistemidir.
+> [!CAUTION]
+> **YASAL UYARI VE SORUMLULUK REDDİ:**
+> Bu yazılım yalnızca portföy gösterimi ve teknik inceleme amacıyla geliştirilmiş bir prototiptir; ticari kullanım için lisanslanmamıştır ve T.C. Hazine ve Maliye Bakanlığı / GİB onaylı resmi bir Ödeme Kaydedici Cihaz (ÖKC / Yazar Kasa) veya resmi muhasebe programı **değildir**. Yazılım **"OLDUĞU GİBİ" (AS-IS)** sunulmakta olup, geliştirici kasa/veresiye/stok hesaplamaları veya veri kaybı dahil hiçbir maddi ya da ticari zarardan sorumlu tutulamaz. Ayrıntılı bilgi için [DISCLAIMER.md](./DISCLAIMER.md) ve [LICENSE](./LICENSE) dosyalarına bakınız.
+
+Esnaf İşi, küçük ve orta ölçekli bakkal, market ve şarküteri esnafı için tasarlanmış; tamamen internetsiz (çevrimdışı) çalışan, USB barkod okuyucu uyumlu, veresiye defterli, stok ve SKT (Son Kullanma Tarihi) takipli ve şifreli otomatik yedekleme özellikli masaüstü yönetim sistemi prototipidir.
 
 ---
 

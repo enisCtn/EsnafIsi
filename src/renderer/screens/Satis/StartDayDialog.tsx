@@ -58,7 +58,19 @@ export const StartDayDialog: React.FC<StartDayDialogProps> = ({
   }
 
   const handleSkipCount = async () => {
-    await handleOpenWithFloat(0)
+    try {
+      setIsSubmitting(true)
+      setError(null)
+      await savePreferenceIfChecked()
+      await api('POST', '/api/cash/open', {
+        openingFloatKurus: 0
+      })
+    } catch {
+      // Never block or trap the user if they choose to skip morning cash count
+    } finally {
+      setIsSubmitting(false)
+      onStarted()
+    }
   }
 
   return (

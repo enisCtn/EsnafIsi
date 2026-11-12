@@ -34,8 +34,8 @@ describe('database schema & migrations', () => {
       orm
         .insert(products)
         .values({
-          name: 'Sütaş Süt 1L',
-          searchName: 'sutas sut 1l',
+          name: 'Tam Yağlı Süt 1L',
+          searchName: 'tam yagli sut 1l',
           barcode: '8690001',
           unit: 'ADET',
           salePriceKurus: 3500
@@ -47,8 +47,8 @@ describe('database schema & migrations', () => {
         orm
           .insert(products)
           .values({
-            name: 'Pınar Süt 1L',
-            searchName: 'pinar sut 1l',
+            name: 'Yarım Yağlı Süt 1L',
+            searchName: 'yarim yagli sut 1l',
             barcode: '8690001',
             unit: 'ADET',
             salePriceKurus: 3600

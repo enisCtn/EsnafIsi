@@ -53,7 +53,7 @@ Scanning the barcode identifies **which** product it is instantly, but to comple
 3. **Expiry Date (SKT):** Essential for perishable goods (dairy, meats, canned food).
 
 ### The "Lightning Supply Intake" Flow:
-1. Scan barcode $\rightarrow$ Product recognized immediately (*"Sütaş Milk 1L"*).
+1. Scan barcode $\rightarrow$ Product recognized immediately (*"Tam Yağlı Süt 1L"*).
 2. Focus lands directly on **[ Quantity: ___ ]**.
 3. Optional quick date field: **[ Expiry Date: MM/YY ]**.
 4. Press `Enter` $\rightarrow$ Stock updated. Total time: **3 to 5 seconds per product**.

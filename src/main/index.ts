@@ -26,9 +26,10 @@ async function startApp(): Promise<void> {
       ? path.join(process.resourcesPath, 'migrations')
       : path.join(app.getAppPath(), 'src/server/db/migrations')
 
+    const isDevLocal = !app.isPackaged && !process.env.ESNAF_USER_DATA
     const db = openDatabase(dbPath, dbKey, migrationsFolder)
     const orm = drizzle(db)
-    token = crypto.randomBytes(24).toString('hex')
+    token = isDevLocal ? 'esnaf-local-desktop-token' : crypto.randomBytes(24).toString('hex')
 
     // Register backup & setup IPC handlers
     registerIpcHandlers({
@@ -67,7 +68,11 @@ async function startApp(): Promise<void> {
     } catch {}
 
     const server = buildServer(db, token)
-    await server.listen({ port: 0, host: '127.0.0.1' })
+    try {
+      await server.listen({ port: isDevLocal ? 45678 : 0, host: '127.0.0.1' })
+    } catch {
+      await server.listen({ port: 0, host: '127.0.0.1' })
+    }
 
     const address = server.server.address()
     const port = typeof address === 'object' && address ? address.port : 0
@@ -115,7 +120,8 @@ async function startApp(): Promise<void> {
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
         contextIsolation: true,
-        nodeIntegration: false
+        nodeIntegration: false,
+        sandbox: false
       }
     })
 

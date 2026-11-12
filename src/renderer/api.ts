@@ -47,7 +47,10 @@ export async function api<T>(
   path: string,
   body?: unknown
 ): Promise<T> {
-  const config = window.esnaf || { apiBase: '', token: '' }
+  const config =
+    window.esnaf && window.esnaf.apiBase
+      ? window.esnaf
+      : { apiBase: 'http://127.0.0.1:45678', token: 'esnaf-local-desktop-token' }
   const url = `${config.apiBase}${path}`
 
   const headers: Record<string, string> = {
@@ -79,5 +82,10 @@ export async function api<T>(
     return null as T
   }
 
-  return res.json() as Promise<T>
+  const text = await res.text()
+  if (!text) {
+    return null as T
+  }
+
+  return JSON.parse(text) as T
 }

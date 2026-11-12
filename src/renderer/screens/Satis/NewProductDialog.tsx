@@ -87,7 +87,7 @@ export const NewProductDialog: React.FC<NewProductDialogProps> = ({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Örn. Çaykur Tiryaki Çay 1kg"
+            placeholder="Örn. Rize Siyah Çay 1kg"
             style={{
               height: 56,
               padding: '0 16px',

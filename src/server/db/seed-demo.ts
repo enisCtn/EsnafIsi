@@ -142,7 +142,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Çaykur Tiryaki Çay 1kg',
+      name: 'Rize Siyah Çay 1kg',
       barcode: '869000000009',
       unit: 'ADET' as const,
       salePriceKurus: 16500,
@@ -168,7 +168,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Filiz Makarna',
+      name: 'Burgu Makarna 500g',
       barcode: '869000000011',
       unit: 'ADET' as const,
       salePriceKurus: 1800,
@@ -181,7 +181,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Ülker Çikolatalı Gofret',
+      name: 'Çikolatalı Gofret 40g',
       barcode: '869000000012',
       unit: 'ADET' as const,
       salePriceKurus: 1000,
@@ -194,7 +194,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Coca Cola 1L',
+      name: 'Gazlı İçecek Kola 1L',
       barcode: '869000000013',
       unit: 'ADET' as const,
       salePriceKurus: 3500,
@@ -207,7 +207,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Bingo Çamaşır Deterjanı',
+      name: 'Toz Çamaşır Deterjanı 3kg',
       barcode: '869000000014',
       unit: 'ADET' as const,
       salePriceKurus: 14500,
@@ -220,7 +220,7 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
       expiryDate: null
     },
     {
-      name: 'Selpak Peçete',
+      name: 'Kağıt Peçete 100\'lü',
       barcode: '869000000015',
       unit: 'ADET' as const,
       salePriceKurus: 2400,

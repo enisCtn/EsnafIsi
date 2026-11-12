@@ -14,7 +14,7 @@ describe('products service', () => {
     const { db, orm } = createTestDb()
     try {
       const p = createProduct(orm, {
-        name: 'Sütaş Ayran 300ml',
+        name: 'Köpüklü Ayran 300ml',
         barcode: '8690001001',
         unit: 'ADET',
         salePriceKurus: 1500,
@@ -22,8 +22,8 @@ describe('products service', () => {
       })
 
       expect(p.id).toBeDefined()
-      expect(p.name).toBe('Sütaş Ayran 300ml')
-      expect(p.searchName).toBe('sutas ayran 300ml')
+      expect(p.name).toBe('Köpüklü Ayran 300ml')
+      expect(p.searchName).toBe('kopuklu ayran 300ml')
       expect(p.barcode).toBe('8690001001')
       expect(p.salePriceKurus).toBe(1500)
     } finally {
@@ -122,7 +122,7 @@ describe('products service', () => {
     const { db, orm } = createTestDb()
     try {
       createProduct(orm, {
-        name: 'Sütaş Süt 1L',
+        name: 'Günlük Süt 1L',
         barcode: '869222',
         unit: 'ADET',
         salePriceKurus: 3500
@@ -134,11 +134,11 @@ describe('products service', () => {
         salePriceKurus: 12000
       })
 
-      // Review Focus #3: "süt", "SÜT", "Süt" and "sut" all find "Sütaş Süt 1L"
+      // Review Focus #3: "süt", "SÜT", "Süt" and "sut" all find "Günlük Süt 1L"
       for (const query of ['süt', 'SÜT', 'Süt', 'sut']) {
         const results = searchProducts(orm, query)
         expect(results.length).toBeGreaterThan(0)
-        expect(results[0].name).toBe('Sütaş Süt 1L')
+        expect(results[0].name).toBe('Günlük Süt 1L')
       }
 
       // Check i / İ / ı / I variations
