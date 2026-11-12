@@ -5,9 +5,21 @@ import { getOrCreateDbKey } from './keystore'
 import { openDatabase } from '../server/db/open'
 import { buildServer } from '../server/app'
 
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { getOrCreateDbKey } from './keystore'
+import { openDatabase } from '../server/db/open'
+import { buildServer } from '../server/app'
+import { registerIpcHandlers } from './ipc'
+import { loadBmk, loadWraps } from './backup/storage'
+import { runBackup, withTimeout } from './backup/scheduler'
+import { getSetting, setSetting } from '../server/services/settings'
+
 let mainWindow: BrowserWindow | null = null
 let apiBase = ''
 let token = ''
+let isQuitting = false
 
 async function startApp(): Promise<void> {
   try {
@@ -23,6 +35,41 @@ async function startApp(): Promise<void> {
     const db = openDatabase(dbPath, dbKey, migrationsFolder)
     token = crypto.randomBytes(24).toString('hex')
 
+    // Register backup & setup IPC handlers
+    registerIpcHandlers({
+      userDataDir,
+      db,
+      dbKey,
+      dbPath,
+      getMainWindow: () => mainWindow
+    })
+
+    // Startup backup check if > 24 hours
+    try {
+      const lastBackupAt = getSetting<string | null>(db, 'lastBackupAt', null)
+      if (lastBackupAt) {
+        const diffMs = Date.now() - new Date(lastBackupAt).getTime()
+        if (diffMs > 24 * 60 * 60 * 1000) {
+          const bmk = loadBmk(userDataDir)
+          const wraps = loadWraps(userDataDir)
+          if (bmk && wraps) {
+            runBackup({
+              reason: 'gunluk',
+              db,
+              dbKey,
+              bmk,
+              wraps,
+              chosenUsbSerial: getSetting(db, 'usbVolumeSerial', null)
+            }).then((res) => {
+              const now = new Date().toISOString()
+              setSetting(db, 'lastBackupAt', now)
+              if (res.usbStatus === 'OK') setSetting(db, 'lastUsbBackupAt', now)
+            }).catch(() => {})
+          }
+        }
+      }
+    } catch {}
+
     const server = buildServer(db, token)
     await server.listen({ port: 0, host: '127.0.0.1' })
 
@@ -32,6 +79,36 @@ async function startApp(): Promise<void> {
 
     ipcMain.on('get-config-sync', (event) => {
       event.returnValue = { apiBase, token }
+    })
+
+    // Before-quit backup with 15s timeout
+    app.on('before-quit', (e) => {
+      if (isQuitting) return
+      e.preventDefault()
+      isQuitting = true
+
+      const bmk = loadBmk(userDataDir)
+      const wraps = loadWraps(userDataDir)
+      if (bmk && wraps) {
+        withTimeout(
+          runBackup({
+            reason: 'kapanis',
+            db,
+            dbKey,
+            bmk,
+            wraps,
+            chosenUsbSerial: getSetting(db, 'usbVolumeSerial', null)
+          }),
+          15000,
+          'Quit backup timed out'
+        )
+          .catch(() => {})
+          .finally(() => {
+            app.exit(0)
+          })
+      } else {
+        app.exit(0)
+      }
     })
 
     mainWindow = new BrowserWindow({

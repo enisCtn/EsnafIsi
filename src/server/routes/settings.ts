@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import { getSetting, setSetting } from '../services/settings'
+import { seedDemoData, deleteDemoData } from '../db/seed-demo'
 import { SettingsUpdateSchema } from '../../shared/schemas'
 
 const WHITELISTED_KEYS = [
@@ -10,7 +11,8 @@ const WHITELISTED_KEYS = [
   'lastBackupAt',
   'lastUsbBackupAt',
   'usbVolumeSerial',
-  'usbLabel'
+  'usbLabel',
+  'demoDataSeeded'
 ] as const
 
 export function registerSettingsRoutes(
@@ -37,5 +39,15 @@ export function registerSettingsRoutes(
       result[key] = getSetting(orm, key, null)
     }
     return result
+  })
+
+  server.post('/api/settings/seed-demo', async () => {
+    seedDemoData(orm)
+    return { ok: true }
+  })
+
+  server.post('/api/settings/delete-demo', async () => {
+    deleteDemoData(orm)
+    return { ok: true }
   })
 }

@@ -4,19 +4,29 @@ import { queryClient, api } from './api'
 import { TabBar, type TabKey } from './ui/TabBar'
 import { Banner } from './ui/Banner'
 import { SatisScreen } from './screens/Satis'
-import type { AlertsResult } from '../shared/api-types'
+import { VeresiyeScreen } from './screens/Veresiye'
+import { MalGirisiScreen } from './screens/MalGirisi'
+import { StokScreen } from './screens/Stok'
+import { GiderScreen } from './screens/Gider'
+import { GunSonuScreen } from './screens/GunSonu'
+import { AyarlarScreen } from './screens/Ayarlar'
+import { KurulumScreen } from './screens/Kurulum'
+import type { AlertsResult, CashSession } from '../shared/api-types'
 import './ui/base.css'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('SATIS')
   const [alerts, setAlerts] = useState<AlertsResult | null>(null)
-  const [setupDone, setSetupDone] = useState<boolean>(true) // true by default until Task 12
+  const [session, setSession] = useState<(CashSession & { isStale?: boolean }) | null>(null)
+  const [setupDone, setSetupDone] = useState<boolean>(true) // true by default until loaded
+  const [settings, setSettings] = useState<Record<string, any>>({})
 
   useEffect(() => {
-    // Load settings and alerts
+    // Load settings, alerts, and cash session
     api<Record<string, any>>('GET', '/api/settings')
-      .then((settings) => {
-        if (settings.setupDone === false) {
+      .then((s) => {
+        setSettings(s)
+        if (s.setupDone === false) {
           setSetupDone(false)
         }
       })
@@ -25,21 +35,16 @@ export default function App() {
     api<AlertsResult>('GET', '/api/alerts')
       .then((res) => setAlerts(res))
       .catch(() => {})
+
+    api<(CashSession & { isStale?: boolean }) | null>('GET', '/api/cash/session')
+      .then((res) => setSession(res))
+      .catch(() => {})
   }, [activeTab])
 
   if (!setupDone) {
     return (
       <QueryClientProvider client={queryClient}>
-        <div style={{ padding: 40, textAlign: 'center' }}>
-          <h1>Kurulum Sihirbazı</h1>
-          <p style={{ marginTop: 20 }}>İlk kurulum adımları Task 12 kapsamında yüklenecektir.</p>
-          <button
-            onClick={() => setSetupDone(true)}
-            style={{ marginTop: 20, padding: '12px 24px', fontSize: 18 }}
-          >
-            Kurulumu Tamamla
-          </button>
-        </div>
+        <KurulumScreen onComplete={() => setSetupDone(true)} />
       </QueryClientProvider>
     )
   }
@@ -52,6 +57,16 @@ export default function App() {
       }
     : undefined
 
+  // USB old backup check (> 7 days)
+  const isUsbOld = (() => {
+    if (!settings.usbVolumeSerial) return false
+    if (!settings.lastUsbBackupAt) return true
+    const diffDays = Math.floor(
+      (Date.now() - new Date(settings.lastUsbBackupAt).getTime()) / (1000 * 60 * 60 * 24)
+    )
+    return diffDays >= 7 ? diffDays : false
+  })()
+
   return (
     <QueryClientProvider client={queryClient}>
       <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
@@ -61,26 +76,44 @@ export default function App() {
           stockAlerts={stockAlerts}
         />
 
+        {/* Global Banners */}
+        {session?.isStale && (
+          <Banner
+            variant="red"
+            message="Dünkü gün kapatılmadı. Satışa devam etmeden önce günü kapatın."
+            actionText="Günü Kapat"
+            onAction={() => setActiveTab('GUN_SONU')}
+          />
+        )}
+
+        {isUsbOld !== false && !session?.isStale && (
+          <Banner
+            variant="amber"
+            message={`USB yedeği ${isUsbOld === true ? '7+' : isUsbOld} gündür alınmadı`}
+            actionText="Ayarlar"
+            onAction={() => setActiveTab('AYARLAR')}
+          />
+        )}
+
+        {alerts && alerts.expiringSoon.length > 0 && !session?.isStale && isUsbOld === false && (
+          <Banner
+            variant="amber"
+            message={`${alerts.expiringSoon.length} ürünün son kullanma tarihi yaklaşıyor`}
+            actionText="Göster"
+            onAction={() => setActiveTab('STOK')}
+          />
+        )}
+
         <main style={{ flex: 1, overflow: 'hidden' }}>
           {activeTab === 'SATIS' && <SatisScreen />}
-          {activeTab === 'VERESIYE' && (
-            <div style={{ padding: 40 }}><h2>Veresiye Defteri (Task 9)</h2></div>
-          )}
-          {activeTab === 'MAL_GIRISI' && (
-            <div style={{ padding: 40 }}><h2>Mal Girişi (Task 9)</h2></div>
-          )}
-          {activeTab === 'STOK' && (
-            <div style={{ padding: 40 }}><h2>Stok & SKT Takibi (Task 10)</h2></div>
-          )}
-          {activeTab === 'GIDER' && (
-            <div style={{ padding: 40 }}><h2>Gider & İkram (Task 10)</h2></div>
-          )}
+          {activeTab === 'VERESIYE' && <VeresiyeScreen />}
+          {activeTab === 'MAL_GIRISI' && <MalGirisiScreen />}
+          {activeTab === 'STOK' && <StokScreen />}
+          {activeTab === 'GIDER' && <GiderScreen />}
           {activeTab === 'GUN_SONU' && (
-            <div style={{ padding: 40 }}><h2>Gün Sonu & Z Raporu (Task 11)</h2></div>
+            <GunSonuScreen onNavigateToStok={() => setActiveTab('STOK')} />
           )}
-          {activeTab === 'AYARLAR' && (
-            <div style={{ padding: 40 }}><h2>Ayarlar & Yedekleme (Task 12)</h2></div>
-          )}
+          {activeTab === 'AYARLAR' && <AyarlarScreen />}
         </main>
       </div>
     </QueryClientProvider>
