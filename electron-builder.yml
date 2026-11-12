@@ -1,0 +1,27 @@
+appId: com.esnafisi.app
+productName: Esnaf İşi
+artifactName: EsnafIsi-Kurulum-${version}.${ext}
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - "!tests"
+  - "!docs"
+extraResources:
+  - from: src/server/db/migrations
+    to: migrations
+asarUnpack:
+  - "**/better-sqlite3-multiple-ciphers/**"
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  shortcutName: "Esnaf İşi"
+  runAfterFinish: true
+  installerLanguages:
+    - tr_TR
+  language: "1055"
