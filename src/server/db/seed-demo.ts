@@ -1,5 +1,5 @@
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
-import { inArray, eq } from 'drizzle-orm'
+import { inArray } from 'drizzle-orm'
 import {
   products,
   stockBatches,
@@ -8,9 +8,11 @@ import {
   saleItems,
   ledgerEntries
 } from './schema'
-import { normalizeSearch } from '../../shared/search'
 import { addDays, todayLocal } from '../../shared/dates'
 import { getSetting, setSetting } from '../services/settings'
+import { createProduct } from '../services/products'
+import { receiveStock } from '../services/stock'
+import { createCustomer } from '../services/customers'
 import { AppError } from '../services/errors'
 
 export const DEMO_BARCODES = [
@@ -253,76 +255,51 @@ export function seedDemoData(orm: BetterSQLite3Database<Record<string, unknown>>
     }
   ]
 
-  orm.transaction(() => {
-    const productIds: number[] = []
-    const customerIds: number[] = []
+  const productIds: number[] = []
+  const customerIds: number[] = []
 
-    for (const dp of demoProducts) {
-      const [inserted] = orm
-        .insert(products)
-        .values({
-          name: dp.name,
-          searchName: normalizeSearch(dp.name),
-          barcode: dp.barcode,
-          unit: dp.unit,
-          salePriceKurus: dp.salePriceKurus,
-          lastCostKurus: dp.lastCostKurus,
-          minStockMilli: dp.minStockMilli,
-          isQuickKey: dp.isQuickKey,
-          quickKeyOrder: dp.quickKeyOrder,
-          quickKeyColor: dp.quickKeyColor,
-          isActive: true,
-          uncoveredMilli: 0
-        })
-        .returning({ id: products.id })
+  for (const dp of demoProducts) {
+    const created = createProduct(orm, {
+      name: dp.name,
+      barcode: dp.barcode,
+      unit: dp.unit,
+      salePriceKurus: dp.salePriceKurus,
+      lastCostKurus: dp.lastCostKurus,
+      minStockMilli: dp.minStockMilli,
+      isQuickKey: dp.isQuickKey,
+      quickKeyOrder: dp.quickKeyOrder,
+      quickKeyColor: dp.quickKeyColor
+    })
 
-      productIds.push(inserted.id)
+    productIds.push(created.id)
 
-      // Add batch for stock
-      const [batch] = orm
-        .insert(stockBatches)
-        .values({
-          productId: inserted.id,
-          supplierId: null,
-          qtyReceivedMilli: dp.stockQtyMilli,
-          qtyLeftMilli: dp.stockQtyMilli,
+    // Receive stock batch
+    receiveStock(orm, {
+      supplierId: null,
+      items: [
+        {
+          productId: created.id,
+          qtyMilli: dp.stockQtyMilli,
           unitCostKurus: dp.lastCostKurus,
-          expiryDate: dp.expiryDate,
-          receivedAt: today
-        })
-        .returning({ id: stockBatches.id })
+          expiryDate: dp.expiryDate
+        }
+      ]
+    })
+  }
 
-      orm.insert(stockMovements).values({
-        productId: inserted.id,
-        batchId: batch.id,
-        type: 'GIRIS',
-        qtyMilli: dp.stockQtyMilli,
-        unitCostKurus: dp.lastCostKurus,
-        referenceType: 'MANUEL',
-        referenceId: null,
-        note: 'Örnek başlangıç stoğu'
-      }).run()
-    }
+  for (const dc of demoCustomers) {
+    const created = createCustomer(orm, {
+      name: dc.name,
+      phone: dc.phone,
+      note: dc.note,
+      creditLimitKurus: dc.creditLimitKurus
+    })
 
-    for (const dc of demoCustomers) {
-      const [inserted] = orm
-        .insert(customers)
-        .values({
-          name: dc.name,
-          searchName: normalizeSearch(dc.name),
-          phone: dc.phone,
-          note: dc.note,
-          creditLimitKurus: dc.creditLimitKurus,
-          isActive: true
-        })
-        .returning({ id: customers.id })
+    customerIds.push(created.id)
+  }
 
-      customerIds.push(inserted.id)
-    }
-
-    setSetting(orm, 'demoDataMeta', { productIds, customerIds })
-    setSetting(orm, 'demoDataSeeded', true)
-  })
+  setSetting(orm, 'demoDataMeta', { productIds, customerIds })
+  setSetting(orm, 'demoDataSeeded', true)
 }
 
 export function deleteDemoData(orm: BetterSQLite3Database<Record<string, unknown>>): void {

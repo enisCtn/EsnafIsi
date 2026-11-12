@@ -26,7 +26,7 @@ export default function App() {
     api<Record<string, any>>('GET', '/api/settings')
       .then((s) => {
         setSettings(s)
-        if (s.setupDone === false) {
+        if (!s.setupDone) {
           setSetupDone(false)
         }
       })

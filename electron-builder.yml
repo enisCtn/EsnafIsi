@@ -1,6 +1,6 @@
 appId: com.esnafisi.app
 productName: Esnaf İşi
-artifactName: EsnafIsi-Kurulum-${version}.${ext}
+artifactName: EsnafIsi-Kurulum-${version}.exe
 directories:
   output: dist
   buildResources: build

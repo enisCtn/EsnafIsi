@@ -79,11 +79,17 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setIsFocused(true)
     // When focused, strip currency symbol for easy typing
-    if (value != null) {
+    if (value != null && text.includes('₺')) {
       const lira = Math.floor(value / 100)
       const kurus = value % 100
       setText(kurus > 0 ? `${lira},${kurus.toString().padStart(2, '0')}` : `${lira}`)
     }
+    const target = e.currentTarget
+    setTimeout(() => {
+      try {
+        target?.select()
+      } catch {}
+    }, 0)
     onFocus?.(e)
   }
 

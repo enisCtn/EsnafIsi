@@ -565,7 +565,7 @@ export const SatisScreen: React.FC = () => {
                   backgroundColor: p.quickKeyColor || 'var(--surface)',
                   border: '2px solid var(--line)',
                   borderRadius: 'var(--radius)',
-                  color: 'var(--ink)',
+                  color: p.quickKeyColor ? '#FFFFFF' : 'var(--ink)',
                   fontSize: 18,
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -579,7 +579,7 @@ export const SatisScreen: React.FC = () => {
                 }}
               >
                 <span>{p.name}</span>
-                <span style={{ fontSize: 14, color: 'var(--muted)', marginTop: 2 }}>
+                <span style={{ fontSize: 14, color: p.quickKeyColor ? 'rgba(255,255,255,0.9)' : 'var(--muted)', marginTop: 2 }}>
                   {formatTL(p.salePriceKurus)}
                 </span>
               </button>

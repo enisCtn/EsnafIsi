@@ -1,13 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { getOrCreateDbKey } from './keystore'
-import { openDatabase } from '../server/db/open'
-import { buildServer } from '../server/app'
-
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import path from 'node:path'
-import crypto from 'node:crypto'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { getOrCreateDbKey } from './keystore'
 import { openDatabase } from '../server/db/open'
 import { buildServer } from '../server/app'
@@ -33,12 +27,14 @@ async function startApp(): Promise<void> {
       : path.join(app.getAppPath(), 'src/server/db/migrations')
 
     const db = openDatabase(dbPath, dbKey, migrationsFolder)
+    const orm = drizzle(db)
     token = crypto.randomBytes(24).toString('hex')
 
     // Register backup & setup IPC handlers
     registerIpcHandlers({
       userDataDir,
       db,
+      orm,
       dbKey,
       dbPath,
       getMainWindow: () => mainWindow
@@ -46,7 +42,7 @@ async function startApp(): Promise<void> {
 
     // Startup backup check if > 24 hours
     try {
-      const lastBackupAt = getSetting<string | null>(db, 'lastBackupAt', null)
+      const lastBackupAt = getSetting<string | null>(orm, 'lastBackupAt', null)
       if (lastBackupAt) {
         const diffMs = Date.now() - new Date(lastBackupAt).getTime()
         if (diffMs > 24 * 60 * 60 * 1000) {
@@ -59,11 +55,11 @@ async function startApp(): Promise<void> {
               dbKey,
               bmk,
               wraps,
-              chosenUsbSerial: getSetting(db, 'usbVolumeSerial', null)
+              chosenUsbSerial: getSetting(orm, 'usbVolumeSerial', null)
             }).then((res) => {
               const now = new Date().toISOString()
-              setSetting(db, 'lastBackupAt', now)
-              if (res.usbStatus === 'OK') setSetting(db, 'lastUsbBackupAt', now)
+              setSetting(orm, 'lastBackupAt', now)
+              if (res.usbStatus === 'OK') setSetting(orm, 'lastUsbBackupAt', now)
             }).catch(() => {})
           }
         }
@@ -97,7 +93,7 @@ async function startApp(): Promise<void> {
             dbKey,
             bmk,
             wraps,
-            chosenUsbSerial: getSetting(db, 'usbVolumeSerial', null)
+            chosenUsbSerial: getSetting(orm, 'usbVolumeSerial', null)
           }),
           15000,
           'Quit backup timed out'

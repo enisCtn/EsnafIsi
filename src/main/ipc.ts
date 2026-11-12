@@ -16,18 +16,19 @@ import { setSetting, getSetting } from '../server/services/settings'
 export function registerIpcHandlers(options: {
   userDataDir: string
   db: any
+  orm: any
   dbKey: string
   dbPath: string
   getMainWindow: () => BrowserWindow | null
 }): void {
-  const { userDataDir, db, dbKey, dbPath, getMainWindow } = options
+  const { userDataDir, db, orm, dbKey, dbPath, getMainWindow } = options
 
   ipcMain.handle('setup-init', async (_event, password: string, shopName?: string) => {
     const { recoveryCode } = initializeBackupSetup(userDataDir, password)
     if (shopName) {
-      setSetting(db, 'shopName', shopName)
+      setSetting(orm, 'shopName', shopName)
     }
-    setSetting(db, 'setupDone', true)
+    setSetting(orm, 'setupDone', true)
     return { recoveryCode }
   })
 
@@ -42,7 +43,7 @@ export function registerIpcHandlers(options: {
       wraps = init.wraps
     }
 
-    const usbSerial = getSetting<string | null>(db, 'usbVolumeSerial', null)
+    const usbSerial = getSetting<string | null>(orm, 'usbVolumeSerial', null)
 
     const result = await runBackup({
       reason,
@@ -54,9 +55,9 @@ export function registerIpcHandlers(options: {
     })
 
     const now = new Date().toISOString()
-    setSetting(db, 'lastBackupAt', now)
+    setSetting(orm, 'lastBackupAt', now)
     if (result.usbStatus === 'OK') {
-      setSetting(db, 'lastUsbBackupAt', now)
+      setSetting(orm, 'lastUsbBackupAt', now)
     }
 
     return result
@@ -67,8 +68,8 @@ export function registerIpcHandlers(options: {
   })
 
   ipcMain.handle('backup-choose-usb', async (_event, serial: string, label: string) => {
-    setSetting(db, 'usbVolumeSerial', serial)
-    setSetting(db, 'usbLabel', label)
+    setSetting(orm, 'usbVolumeSerial', serial)
+    setSetting(orm, 'usbLabel', label)
     return { ok: true }
   })
 
