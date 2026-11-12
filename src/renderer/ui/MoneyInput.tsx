@@ -6,12 +6,15 @@ export interface MoneyInputProps
   value?: number | null // kuruş
   onChange: (kurus: number | null) => void
   onValidChange?: (isValid: boolean) => void
+  inputRef?: React.Ref<HTMLInputElement>
 }
 
 export const MoneyInput: React.FC<MoneyInputProps> = ({
   value,
   onChange,
   onValidChange,
+  inputRef,
+  placeholder = '₺0,00',
   style,
   onFocus,
   onBlur,
@@ -86,7 +89,9 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
 
   return (
     <input
+      ref={inputRef}
       type="text"
+      placeholder={placeholder}
       inputMode="decimal"
       value={text}
       onChange={handleChange}
