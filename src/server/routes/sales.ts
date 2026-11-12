@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import { completeSale, listRecentSales } from '../services/sales'
 import { refundSale } from '../services/refunds'
-import { getOpenSession } from '../services/cash'
+import { getOpenSession, ensureOpenSession } from '../services/cash'
 import { SaleCreateSchema, RefundCreateSchema } from '../../shared/schemas'
 import { AppError } from '../services/errors'
 
@@ -11,7 +11,7 @@ export function registerSaleRoutes(
   orm: BetterSQLite3Database<Record<string, unknown>>
 ) {
   server.post('/api/sales', async (request, reply) => {
-    const session = getOpenSession(orm)
+    const session = ensureOpenSession(orm)
     if (!session) {
       throw new AppError('GUN_ACILMADI')
     }

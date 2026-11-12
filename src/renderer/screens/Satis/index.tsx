@@ -2,8 +2,18 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Button } from '../../ui/Button'
 import { Toast } from '../../ui/Toast'
 import { Dialog } from '../../ui/Dialog'
+import {
+  IconBarcode,
+  IconHistory,
+  IconTrash,
+  IconCash,
+  IconCard,
+  IconUserClock,
+  IconSplit
+} from '../../ui/icons'
 import { formatTL, lineTotal } from '../../../shared/money'
 import { formatQty } from '../../../shared/qty'
+import { resolvePreferences, DEFAULT_PREFERENCES, type PreferenceKeyMap } from '../../../shared/preferences'
 import { api } from '../../api'
 import type { Product, ProductWithStock, SaleResult } from '../../../shared/api-types'
 import type { BasketItem } from './types'
@@ -23,6 +33,7 @@ export const SatisScreen: React.FC = () => {
   const [searchResults, setSearchResults] = useState<ProductWithStock[]>([])
   const [searchSelectedIndex, setSearchSelectedIndex] = useState<number>(0)
   const [quickKeys, setQuickKeys] = useState<Product[]>([])
+  const [prefs, setPrefs] = useState<PreferenceKeyMap>(DEFAULT_PREFERENCES)
 
   // Dialog States
   const [kgDialogProduct, setKgDialogProduct] = useState<Product | null>(null)
@@ -52,17 +63,28 @@ export const SatisScreen: React.FC = () => {
     isRecentSalesOpen ||
     isClearConfirmOpen
 
-  // Check open session on mount & load quick keys
+  // Check open session, settings preferences & load quick keys
   useEffect(() => {
-    api<any>('GET', '/api/cash/session')
-      .then((session) => {
-        if (!session) {
+    Promise.all([
+      api<any>('GET', '/api/cash/session').catch(() => null),
+      api<Record<string, any>>('GET', '/api/settings').catch(() => ({}))
+    ]).then(async ([session, rawSettings]) => {
+      const resolved = resolvePreferences(rawSettings)
+      setPrefs(resolved)
+
+      if (!session) {
+        if (!resolved.askMorningFloat) {
+          // Auto-open day with 0 float without showing popup
+          try {
+            await api('POST', '/api/cash/open', { openingFloatKurus: 0 })
+          } catch {
+            // ignore if already opened
+          }
+        } else {
           setIsStartDayOpen(true)
         }
-      })
-      .catch(() => {
-        setIsStartDayOpen(true)
-      })
+      }
+    })
 
     api<Product[]>('GET', '/api/products/quick-keys')
       .then((keys) => setQuickKeys(keys))
@@ -138,7 +160,7 @@ export const SatisScreen: React.FC = () => {
         }
       }
 
-      // Review Focus #1: focus guard forwarding printable characters or Enter
+      // Focus guard forwarding printable characters
       if (!isInput && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
         if (scanInputRef.current) {
           scanInputRef.current.focus()
@@ -214,14 +236,12 @@ export const SatisScreen: React.FC = () => {
     const trimmed = scanText.trim()
     if (!trimmed) return
 
-    // If dropdown item selected with Enter
     if (searchResults.length > 0 && searchSelectedIndex < searchResults.length) {
       const selected = searchResults[searchSelectedIndex]
       addProductToBasket(selected)
       return
     }
 
-    // Barcode scan: all digits length >= 8
     if (/^\d{8,}$/.test(trimmed)) {
       try {
         const found = await api<Product>('GET', `/api/products/barcode/${trimmed}`)
@@ -232,7 +252,6 @@ export const SatisScreen: React.FC = () => {
         }
       }
     } else {
-      // Short barcode or manual search
       try {
         const found = await api<Product>('GET', `/api/products/barcode/${trimmed}`)
         addProductToBasket(found)
@@ -305,7 +324,7 @@ export const SatisScreen: React.FC = () => {
         changeKurus && changeKurus > 0
           ? ` — Para Üstü: ${formatTL(changeKurus)}`
           : ''
-      setToastMessage(`✓ Satış tamamlandı${changeText}`)
+      setToastMessage(`Satış tamamlandı${changeText}`)
       setToastType('success')
 
       // Clear basket
@@ -329,7 +348,7 @@ export const SatisScreen: React.FC = () => {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: 'calc(100vh - 58px)',
+        height: 'calc(100vh - 60px)',
         padding: 16,
         gap: 16,
         position: 'relative'
@@ -338,6 +357,20 @@ export const SatisScreen: React.FC = () => {
       {/* Top Scan & Search Bar */}
       <div style={{ display: 'flex', gap: 12, position: 'relative' }}>
         <form onSubmit={handleScanSubmit} style={{ flex: 1, position: 'relative' }}>
+          <span
+            style={{
+              position: 'absolute',
+              left: 16,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--muted)',
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            <IconBarcode size={26} />
+          </span>
           <input
             ref={scanInputRef}
             type="text"
@@ -358,12 +391,13 @@ export const SatisScreen: React.FC = () => {
             style={{
               width: '100%',
               height: 60,
-              padding: '0 20px',
+              padding: '0 20px 0 54px',
               fontSize: 22,
               fontWeight: 600,
               borderRadius: 'var(--radius)',
-              border: '2px solid var(--line)',
+              border: '2px solid var(--line-strong)',
               backgroundColor: 'var(--surface)',
+              boxShadow: 'var(--shadow-sm)',
               outline: 'none'
             }}
           />
@@ -377,7 +411,7 @@ export const SatisScreen: React.FC = () => {
                 left: 0,
                 right: 0,
                 backgroundColor: 'var(--surface)',
-                border: '2px solid var(--line)',
+                border: '2px solid var(--line-strong)',
                 borderRadius: 'var(--radius)',
                 boxShadow: '0 8px 24px rgba(0,0,0,.18)',
                 zIndex: 500,
@@ -419,6 +453,7 @@ export const SatisScreen: React.FC = () => {
         <Button
           type="button"
           variant="plain"
+          icon={<IconHistory size={20} />}
           onClick={() => setIsRecentSalesOpen(true)}
           style={{ minHeight: 60 }}
         >
@@ -435,6 +470,7 @@ export const SatisScreen: React.FC = () => {
             backgroundColor: 'var(--surface)',
             border: '2px solid var(--line)',
             borderRadius: 'var(--radius)',
+            boxShadow: 'var(--shadow-sm)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden'
@@ -522,7 +558,8 @@ export const SatisScreen: React.FC = () => {
           >
             <Button
               type="button"
-              variant="plain"
+              variant="red"
+              icon={<IconTrash size={18} />}
               onClick={() => setIsClearConfirmOpen(true)}
               disabled={basket.length === 0}
               style={{ minHeight: 48, fontSize: 16 }}
@@ -541,65 +578,84 @@ export const SatisScreen: React.FC = () => {
 
         {/* Right: Quick Keys & Payment Actions (40%) */}
         <div style={{ flex: '0 0 calc(40% - 16px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Quick Keys Grid */}
+          {/* Quick Keys Grid (shown if showQuickKeys preference is enabled) */}
+          {prefs.showQuickKeys && (
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: 'var(--surface)',
+                border: '2px solid var(--line)',
+                borderRadius: 'var(--radius)',
+                boxShadow: 'var(--shadow-sm)',
+                padding: 12,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gridAutoRows: '76px',
+                gap: 10,
+                overflowY: 'auto'
+              }}
+            >
+              {quickKeys.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="esnaf-btn"
+                  onClick={() => addProductToBasket(p)}
+                  style={{
+                    backgroundColor: p.quickKeyColor || 'var(--surface-subtle)',
+                    border: `2px solid ${p.quickKeyColor || 'var(--line-strong)'}`,
+                    borderRadius: 'var(--radius)',
+                    color: p.quickKeyColor ? '#FFFFFF' : 'var(--ink)',
+                    fontSize: 18,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 6,
+                    textAlign: 'center',
+                    lineHeight: 1.2
+                  }}
+                >
+                  <span>{p.name}</span>
+                  <span
+                    style={{
+                      fontSize: 14,
+                      color: p.quickKeyColor ? 'rgba(255,255,255,0.92)' : 'var(--green)',
+                      fontWeight: 700,
+                      marginTop: 3
+                    }}
+                  >
+                    {formatTL(p.salePriceKurus)}
+                  </span>
+                </button>
+              ))}
+              {quickKeys.length === 0 && (
+                <div style={{ gridColumn: 'span 3', textAlign: 'center', color: 'var(--muted)', alignSelf: 'center' }}>
+                  Hızlı tuş tanımlanmamış
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Payment Action Buttons (Distinct Semantic Colors: Green, Blue, Amber, Indigo) */}
           <div
             style={{
-              flex: 1,
-              backgroundColor: 'var(--surface)',
-              border: '2px solid var(--line)',
-              borderRadius: 'var(--radius)',
-              padding: 12,
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gridAutoRows: '72px',
-              gap: 10,
-              overflowY: 'auto'
+              gridTemplateColumns: '1fr 1fr',
+              gap: 12,
+              marginTop: prefs.showQuickKeys ? 0 : 'auto'
             }}
           >
-            {quickKeys.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => addProductToBasket(p)}
-                style={{
-                  backgroundColor: p.quickKeyColor || 'var(--surface)',
-                  border: '2px solid var(--line)',
-                  borderRadius: 'var(--radius)',
-                  color: p.quickKeyColor ? '#FFFFFF' : 'var(--ink)',
-                  fontSize: 18,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 6,
-                  textAlign: 'center',
-                  lineHeight: 1.2
-                }}
-              >
-                <span>{p.name}</span>
-                <span style={{ fontSize: 14, color: p.quickKeyColor ? 'rgba(255,255,255,0.9)' : 'var(--muted)', marginTop: 2 }}>
-                  {formatTL(p.salePriceKurus)}
-                </span>
-              </button>
-            ))}
-            {quickKeys.length === 0 && (
-              <div style={{ gridColumn: 'span 3', textAlign: 'center', color: 'var(--muted)', alignSelf: 'center' }}>
-                Hızlı tuş tanımlanmamış
-              </div>
-            )}
-          </div>
-
-          {/* Payment Action Buttons */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Button
               type="button"
               variant="green"
               hotkey="F1"
+              icon={<IconCash size={24} />}
               disabled={basket.length === 0}
               onClick={() => setIsCashOpen(true)}
-              style={{ minHeight: 64, fontSize: 22 }}
+              style={{ minHeight: 68, fontSize: 22 }}
             >
               Nakit
             </Button>
@@ -607,29 +663,32 @@ export const SatisScreen: React.FC = () => {
               type="button"
               variant="primary"
               hotkey="F2"
+              icon={<IconCard size={24} />}
               disabled={basket.length === 0}
               onClick={() => setIsCardOpen(true)}
-              style={{ minHeight: 64, fontSize: 22 }}
+              style={{ minHeight: 68, fontSize: 22 }}
             >
               Kart
             </Button>
             <Button
               type="button"
-              variant="plain"
+              variant="amber"
               hotkey="F3"
+              icon={<IconUserClock size={24} />}
               disabled={basket.length === 0}
               onClick={() => setIsVeresiyeOpen(true)}
-              style={{ minHeight: 64, fontSize: 22 }}
+              style={{ minHeight: 68, fontSize: 22 }}
             >
               Veresiye
             </Button>
             <Button
               type="button"
-              variant="plain"
+              variant="indigo"
               hotkey="F4"
+              icon={<IconSplit size={24} />}
               disabled={basket.length === 0}
               onClick={() => setIsSplitOpen(true)}
-              style={{ minHeight: 64, fontSize: 22 }}
+              style={{ minHeight: 68, fontSize: 22 }}
             >
               Parçalı
             </Button>
@@ -681,6 +740,7 @@ export const SatisScreen: React.FC = () => {
       <VeresiyePaymentDialog
         isOpen={isVeresiyeOpen}
         totalKurus={basketTotalKurus}
+        enableLimitWarning={prefs.enableVeresiyeLimitWarning}
         onConfirm={(customerId) => {
           handleCompleteSale([{ method: 'VERESIYE', amountKurus: basketTotalKurus }], customerId)
         }}
@@ -705,7 +765,7 @@ export const SatisScreen: React.FC = () => {
         isOpen={isRecentSalesOpen}
         onClose={() => setIsRecentSalesOpen(false)}
         onRefundSuccess={() => {
-          setToastMessage('✓ İade işlemi tamamlandı')
+          setToastMessage('İade işlemi tamamlandı')
           setToastType('success')
         }}
       />
@@ -736,6 +796,7 @@ export const SatisScreen: React.FC = () => {
           <Button
             type="button"
             variant="red"
+            icon={<IconTrash size={18} />}
             onClick={() => {
               setBasket([])
               setIsClearConfirmOpen(false)

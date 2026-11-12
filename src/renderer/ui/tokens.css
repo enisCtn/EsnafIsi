@@ -1,17 +1,40 @@
 :root {
   --bg: #F6F4EF;
   --surface: #FFFFFF;
+  --surface-subtle: #FAF9F5;
   --ink: #1F2328;
   --muted: #5B6168;
   --line: #D9D5CC;
-  --green: #1E7B45;
-  --green-bg: #E6F2EA;
+  --line-strong: #C2BDB2;
+
+  /* Primary Blue (Kart F2, Primary Actions) */
+  --blue: #1B56AC;
+  --blue-hover: #15458A;
+  --blue-bg: #EAF1FB;
+
+  /* Emerald Green (Nakit F1, Confirm, Save) */
+  --green: #16794B;
+  --green-hover: #115E3A;
+  --green-bg: #E6F4ED;
+
+  /* Crimson Red (Delete, Close Day, Expired) */
   --red: #B42318;
+  --red-hover: #911B12;
   --red-bg: #FBEAE8;
-  --amber: #8A5A00;
+
+  /* Warm Amber (Veresiye F3, Cash Out, Expiring Soon) */
+  --amber: #945700;
+  --amber-solid: #C27803;
   --amber-bg: #FFF3D6;
+
+  /* Slate Indigo (Parçalı F4) */
+  --indigo: #4338CA;
+  --indigo-bg: #EEF2FF;
+
   --focus: #1F5FBF;
-  --radius: 6px;
+  --radius: 8px;
+  --shadow-sm: 0 1px 3px rgba(31, 35, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(31, 35, 40, 0.08);
 
   --font-base: "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-size-base: 20px;

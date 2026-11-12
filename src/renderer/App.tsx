@@ -11,6 +11,7 @@ import { GiderScreen } from './screens/Gider'
 import { GunSonuScreen } from './screens/GunSonu'
 import { AyarlarScreen } from './screens/Ayarlar'
 import { KurulumScreen } from './screens/Kurulum'
+import { resolvePreferences } from '../shared/preferences'
 import type { AlertsResult, CashSession } from '../shared/api-types'
 import './ui/base.css'
 
@@ -22,7 +23,6 @@ export default function App() {
   const [settings, setSettings] = useState<Record<string, any>>({})
 
   useEffect(() => {
-    // Load settings, alerts, and cash session
     api<Record<string, any>>('GET', '/api/settings')
       .then((s) => {
         setSettings(s)
@@ -49,11 +49,15 @@ export default function App() {
     )
   }
 
+  const prefs = resolvePreferences(settings)
+
   const stockAlerts = alerts
     ? {
-        expiredCount: alerts.expired.length,
+        expiredCount: prefs.enableExpiryTracking ? alerts.expired.length : 0,
         outOfStockCount: alerts.outOfStock.length,
-        warningCount: alerts.expiringSoon.length + alerts.lowStock.length
+        warningCount:
+          (prefs.enableExpiryTracking ? alerts.expiringSoon.length : 0) +
+          alerts.lowStock.length
       }
     : undefined
 
@@ -95,14 +99,18 @@ export default function App() {
           />
         )}
 
-        {alerts && alerts.expiringSoon.length > 0 && !session?.isStale && isUsbOld === false && (
-          <Banner
-            variant="amber"
-            message={`${alerts.expiringSoon.length} ürünün son kullanma tarihi yaklaşıyor`}
-            actionText="Göster"
-            onAction={() => setActiveTab('STOK')}
-          />
-        )}
+        {prefs.enableExpiryTracking &&
+          alerts &&
+          alerts.expiringSoon.length > 0 &&
+          !session?.isStale &&
+          isUsbOld === false && (
+            <Banner
+              variant="amber"
+              message={`${alerts.expiringSoon.length} ürünün son kullanma tarihi yaklaşıyor`}
+              actionText="Göster"
+              onAction={() => setActiveTab('STOK')}
+            />
+          )}
 
         <main style={{ flex: 1, overflow: 'hidden' }}>
           {activeTab === 'SATIS' && <SatisScreen />}

@@ -15,6 +15,7 @@ import { todayLocal } from '../../shared/dates'
 import { AppError } from './errors'
 import { getAlerts } from './alerts'
 import { getCustomerBalance } from './customers'
+import { getSetting } from './settings'
 
 export type CashSession = typeof cashSessions.$inferSelect
 
@@ -101,6 +102,21 @@ export function openSession(
     .all()
 
   return session
+}
+
+export function ensureOpenSession(
+  orm: BetterSQLite3Database<Record<string, unknown>>
+): (CashSession & { isStale: boolean }) | null {
+  const existing = getOpenSession(orm)
+  if (existing) return existing
+
+  const askMorningFloat = getSetting<boolean>(orm, 'askMorningFloat', true)
+  if (askMorningFloat === false) {
+    const opened = openSession(orm, 0)
+    return { ...opened, isStale: false }
+  }
+
+  return null
 }
 
 export function computeExpectedCash(

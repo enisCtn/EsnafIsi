@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { Toast } from '../../ui/Toast'
+import { IconAlertTriangle, IconPlus, IconCash } from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
 import { formatDateTR } from '../../../shared/dates'
 import type { CustomerWithBalance, LedgerRow } from '../../../shared/api-types'
@@ -192,10 +193,11 @@ export const VeresiyeScreen: React.FC = () => {
             />
             <Button
               variant="green"
+              icon={<IconPlus size={18} />}
               onClick={() => setIsNewCustomerOpen(true)}
               style={{ minHeight: 44, height: 44, padding: '0 16px', fontSize: 16 }}
             >
-              + Yeni Müşteri
+              Yeni Müşteri
             </Button>
           </div>
         </div>
@@ -288,10 +290,14 @@ export const VeresiyeScreen: React.FC = () => {
                         color: 'var(--amber)',
                         borderRadius: 'var(--radius)',
                         fontWeight: 600,
-                        fontSize: 14
+                        fontSize: 14,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6
                       }}
                     >
-                      ⚠️ Kredi limiti ({formatTL(selectedCustomer.creditLimitKurus)}) aşıldı!
+                      <IconAlertTriangle size={16} />
+                      <span>Kredi limiti ({formatTL(selectedCustomer.creditLimitKurus)}) aşıldı!</span>
                     </div>
                   )}
               </div>
@@ -311,6 +317,7 @@ export const VeresiyeScreen: React.FC = () => {
                 </span>
                 <Button
                   variant="green"
+                  icon={<IconCash size={20} />}
                   onClick={openPaymentDialog}
                   style={{ minHeight: 52, height: 52, padding: '0 28px', fontSize: 20, marginTop: 4 }}
                 >

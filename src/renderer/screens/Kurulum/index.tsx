@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Button } from '../../ui/Button'
+import { IconPrint, IconShield } from '../../ui/icons'
 import { api } from '../../api'
 
 interface Drive {
@@ -259,10 +260,11 @@ export const KurulumScreen: React.FC<{ onComplete: () => void }> = ({ onComplete
                   <div style={{ marginTop: 12 }}>
                     <Button
                       variant="plain"
+                      icon={<IconPrint size={18} />}
                       onClick={() => window.print()}
                       style={{ height: 40, minHeight: 40, padding: '0 20px', fontSize: 14 }}
                     >
-                      🖨️ Bu Sayfayı Yazdır
+                      Bu Sayfayı Yazdır
                     </Button>
                   </div>
                 </div>

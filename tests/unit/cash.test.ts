@@ -3,10 +3,12 @@ import { createTestDb } from '../helpers/testDb'
 import {
   openSession,
   getOpenSession,
+  ensureOpenSession,
   computeExpectedCash,
   closeSession,
   getZReport
 } from '../../src/server/services/cash'
+import { setSetting } from '../../src/server/services/settings'
 import { createProduct } from '../../src/server/services/products'
 import { receiveStock } from '../../src/server/services/stock'
 import { createCustomer, receivePayment } from '../../src/server/services/customers'
@@ -171,6 +173,23 @@ describe('cash sessions service', () => {
         method: 'NAKIT'
       })
       expect(computeExpectedCash(orm, session.id)).toBe(95000)
+    } finally {
+      db.close()
+    }
+  })
+
+  it('ensureOpenSession auto-opens a 0-float session when askMorningFloat is false', () => {
+    const { db, orm } = createTestDb()
+    try {
+      // Default askMorningFloat is true -> returns null when no session is open
+      expect(ensureOpenSession(orm)).toBeNull()
+
+      // When shopkeeper disables morning cash prompt (askMorningFloat = false)
+      setSetting(orm, 'askMorningFloat', false)
+      const autoOpened = ensureOpenSession(orm)
+      expect(autoOpened).toBeDefined()
+      expect(autoOpened?.openingFloatKurus).toBe(0)
+      expect(autoOpened?.isStale).toBe(false)
     } finally {
       db.close()
     }

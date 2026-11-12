@@ -1,4 +1,14 @@
 import React from 'react'
+import {
+  IconCart,
+  IconLedger,
+  IconTruck,
+  IconBoxes,
+  IconWallet,
+  IconChart,
+  IconSettings,
+  IconAlertTriangle
+} from './icons'
 
 export type TabKey =
   | 'SATIS'
@@ -24,14 +34,24 @@ export const TabBar: React.FC<TabBarProps> = ({
   onSelectTab,
   stockAlerts
 }) => {
-  const tabs: { key: TabKey; label: string; isSettings?: boolean }[] = [
-    { key: 'SATIS', label: 'SATIŞ' },
-    { key: 'VERESIYE', label: 'VERESİYE' },
-    { key: 'MAL_GIRISI', label: 'MAL GİRİŞİ' },
-    { key: 'STOK', label: 'STOK & SKT' },
-    { key: 'GIDER', label: 'GİDER' },
-    { key: 'GUN_SONU', label: 'GÜN SONU' },
-    { key: 'AYARLAR', label: '⚙ Ayarlar', isSettings: true }
+  const tabs: {
+    key: TabKey
+    label: string
+    icon: React.ReactNode
+    isSettings?: boolean
+  }[] = [
+    { key: 'SATIS', label: 'SATIŞ', icon: <IconCart size={20} /> },
+    { key: 'VERESIYE', label: 'VERESİYE', icon: <IconLedger size={20} /> },
+    { key: 'MAL_GIRISI', label: 'MAL GİRİŞİ', icon: <IconTruck size={20} /> },
+    { key: 'STOK', label: 'STOK & SKT', icon: <IconBoxes size={20} /> },
+    { key: 'GIDER', label: 'GİDER', icon: <IconWallet size={20} /> },
+    { key: 'GUN_SONU', label: 'GÜN SONU', icon: <IconChart size={20} /> },
+    {
+      key: 'AYARLAR',
+      label: 'Ayarlar',
+      icon: <IconSettings size={20} />,
+      isSettings: true
+    }
   ]
 
   const redCount =
@@ -46,7 +66,8 @@ export const TabBar: React.FC<TabBarProps> = ({
         alignItems: 'center',
         backgroundColor: 'var(--surface)',
         borderBottom: '2px solid var(--line)',
-        padding: '0 8px',
+        padding: '0 10px',
+        boxShadow: 'var(--shadow-sm)',
         userSelect: 'none'
       }}
     >
@@ -65,37 +86,44 @@ export const TabBar: React.FC<TabBarProps> = ({
                 type="button"
                 onClick={() => onSelectTab(tab.key)}
                 style={{
-                  minHeight: 56,
-                  padding: '0 24px',
-                  fontSize: 20,
+                  minHeight: 58,
+                  padding: '0 20px',
+                  fontSize: 19,
                   fontWeight: 700,
                   border: 'none',
-                  borderBottom: isActive ? '4px solid var(--ink)' : '4px solid transparent',
-                  backgroundColor: isActive ? 'var(--ink)' : 'transparent',
+                  borderBottom: isActive
+                    ? '4px solid var(--blue)'
+                    : '4px solid transparent',
+                  backgroundColor: isActive ? 'var(--blue)' : 'transparent',
                   color: isActive ? '#FFFFFF' : 'var(--ink)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
+                  gap: 9,
                   transition: 'background-color 0.1s, color 0.1s'
                 }}
               >
+                {tab.icon}
                 <span>{tab.label}</span>
                 {isStock && (redCount > 0 || amberCount > 0) && (
                   <span
                     data-testid="tab-badge"
                     style={{
                       backgroundColor:
-                        redCount > 0 ? 'var(--red)' : 'var(--amber)',
+                        redCount > 0 ? 'var(--red)' : 'var(--amber-solid)',
                       color: '#FFFFFF',
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: 800,
                       padding: '2px 8px',
                       borderRadius: 12,
-                      lineHeight: 1.2
+                      lineHeight: 1.2,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4
                     }}
                   >
-                    {redCount > 0 ? `⚠ ${redCount}` : `! ${amberCount}`}
+                    <IconAlertTriangle size={13} />
+                    <span>{redCount > 0 ? redCount : amberCount}</span>
                   </span>
                 )}
               </button>
@@ -116,13 +144,15 @@ export const TabBar: React.FC<TabBarProps> = ({
                 type="button"
                 onClick={() => onSelectTab(tab.key)}
                 style={{
-                  minHeight: 56,
-                  padding: '0 20px',
+                  minHeight: 58,
+                  padding: '0 18px',
                   fontSize: 18,
                   fontWeight: 600,
                   border: 'none',
-                  borderBottom: isActive ? '4px solid var(--ink)' : '4px solid transparent',
-                  backgroundColor: isActive ? 'var(--ink)' : 'transparent',
+                  borderBottom: isActive
+                    ? '4px solid var(--blue)'
+                    : '4px solid transparent',
+                  backgroundColor: isActive ? 'var(--blue)' : 'transparent',
                   color: isActive ? '#FFFFFF' : 'var(--muted)',
                   cursor: 'pointer',
                   display: 'flex',
@@ -130,7 +160,8 @@ export const TabBar: React.FC<TabBarProps> = ({
                   gap: 8
                 }}
               >
-                {tab.label}
+                {tab.icon}
+                <span>{tab.label}</span>
               </button>
             )
           })}

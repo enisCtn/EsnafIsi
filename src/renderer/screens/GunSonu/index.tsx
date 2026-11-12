@@ -4,8 +4,10 @@ import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { Toast } from '../../ui/Toast'
+import { IconCheck, IconChart, IconHistory } from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
 import { todayLocal, addDays, formatDateTR } from '../../../shared/dates'
+import { resolvePreferences, DEFAULT_PREFERENCES, type PreferenceKeyMap } from '../../../shared/preferences'
 import type { ZReport, CashSession, RangeReport } from '../../../shared/api-types'
 
 export function computeDifferenceText(
@@ -56,6 +58,7 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
   const [isClosingOpen, setIsClosingOpen] = useState(false)
   const [closedSuccess, setClosedSuccess] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [prefs, setPrefs] = useState<PreferenceKeyMap>(DEFAULT_PREFERENCES)
 
   // History Tab State
   const [historyFrom, setHistoryFrom] = useState(todayLocal())
@@ -65,7 +68,11 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
 
   const loadTodayZ = async () => {
     try {
-      const activeSession = await api<CashSession & { isStale?: boolean }>('GET', '/api/cash/session')
+      const [activeSession, rawSettings] = await Promise.all([
+        api<CashSession & { isStale?: boolean }>('GET', '/api/cash/session').catch(() => null),
+        api<Record<string, any>>('GET', '/api/settings').catch(() => ({}))
+      ])
+      setPrefs(resolvePreferences(rawSettings))
       setSession(activeSession)
       if (activeSession) {
         const z = await api<ZReport>('GET', `/api/cash/z/${activeSession.id}`)
@@ -176,6 +183,7 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
         <div style={{ display: 'flex', gap: 12 }}>
           <Button
             variant={activeView === 'TODAY' ? 'primary' : 'plain'}
+            icon={<IconChart size={18} />}
             onClick={() => setActiveView('TODAY')}
             style={{ height: 48, minHeight: 48, padding: '0 24px', fontSize: 16 }}
           >
@@ -183,6 +191,7 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
           </Button>
           <Button
             variant={activeView === 'HISTORY' ? 'primary' : 'plain'}
+            icon={<IconHistory size={18} />}
             onClick={() => setActiveView('HISTORY')}
             style={{ height: 48, minHeight: 48, padding: '0 24px', fontSize: 16 }}
           >
@@ -211,7 +220,9 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
         {activeView === 'TODAY' ? (
           closedSuccess ? (
             <div style={{ padding: 48, textAlign: 'center' }}>
-              <div style={{ fontSize: 56, marginBottom: 16 }}>✓</div>
+              <div style={{ color: 'var(--green)', marginBottom: 16 }}>
+                <IconCheck size={64} />
+              </div>
               <h2 style={{ fontSize: 32, margin: '0 0 12px 0', color: 'var(--green)' }}>
                 Gün kapatıldı. Yedek alındı.
               </h2>
@@ -292,7 +303,9 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
                     alignItems: 'center'
                   }}
                 >
-                  <span style={{ fontSize: 18, fontWeight: 700 }}>Beklenen Kasa:</span>
+                  <span style={{ fontSize: 18, fontWeight: 700 }}>
+                    {zReport.cash.float === 0 ? 'Beklenen Kasa (Bugünkü Net Nakit):' : 'Beklenen Kasa:'}
+                  </span>
                   <span
                     style={{
                       fontSize: 28,
@@ -305,23 +318,25 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
                   </span>
                 </div>
 
-                {/* Kasayı Say Section */}
-                <div style={{ marginTop: 8, borderTop: '2px solid var(--line)', paddingTop: 16 }}>
-                  <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-                    Kasayı Say (Çekmecedeki Nakit)
-                  </label>
-                  <MoneyInput
-                    value={countedCashKurus}
-                    onChange={setCountedCashKurus}
-                    placeholder="Sayılan nakit tutar..."
-                    style={{ width: '100%', height: 48, fontSize: 20 }}
-                  />
-                  {diffResult && (
-                    <div style={{ marginTop: 8, fontSize: 18, fontWeight: 700, color: diffResult.color }}>
-                      Fark: {diffResult.text}
-                    </div>
-                  )}
-                </div>
+                {/* Kasayı Say Section (shown if askEveningCashCount is enabled) */}
+                {prefs.askEveningCashCount && (
+                  <div style={{ marginTop: 8, borderTop: '2px solid var(--line)', paddingTop: 16 }}>
+                    <label style={{ display: 'block', fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
+                      Kasayı Say (Çekmecedeki Nakit)
+                    </label>
+                    <MoneyInput
+                      value={countedCashKurus}
+                      onChange={setCountedCashKurus}
+                      placeholder="Sayılan nakit tutar..."
+                      style={{ width: '100%', height: 48, fontSize: 20 }}
+                    />
+                    {diffResult && (
+                      <div style={{ marginTop: 8, fontSize: 18, fontWeight: 700, color: diffResult.color }}>
+                        Fark: {diffResult.text}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Block 2: Satışlar ve Cirolar */}

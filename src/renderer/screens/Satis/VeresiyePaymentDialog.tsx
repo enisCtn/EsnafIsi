@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Dialog } from '../../ui/Dialog'
 import { Button } from '../../ui/Button'
+import { IconAlertTriangle, IconPlus, IconCheck } from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
 import { api } from '../../api'
 import type { CustomerWithBalance } from '../../../shared/api-types'
@@ -8,6 +9,7 @@ import type { CustomerWithBalance } from '../../../shared/api-types'
 export interface VeresiyePaymentDialogProps {
   isOpen: boolean
   totalKurus: number
+  enableLimitWarning?: boolean
   onClose: () => void
   onConfirm: (customerId: number) => void
 }
@@ -15,6 +17,7 @@ export interface VeresiyePaymentDialogProps {
 export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
   isOpen,
   totalKurus,
+  enableLimitWarning = true,
   onClose,
   onConfirm
 }) => {
@@ -74,6 +77,7 @@ export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
   const oldBalance = selectedCustomer?.balanceKurus ?? 0
   const newBalance = oldBalance + totalKurus
   const isOverLimit =
+    enableLimitWarning &&
     selectedCustomer?.creditLimitKurus != null &&
     newBalance > selectedCustomer.creditLimitKurus
 
@@ -100,10 +104,14 @@ export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
                     color: 'var(--focus)',
                     fontSize: 16,
                     fontWeight: 600,
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4
                   }}
                 >
-                  + Yeni Müşteri Ekle
+                  <IconPlus size={16} />
+                  <span>Yeni Müşteri Ekle</span>
                 </button>
               </div>
               <input
@@ -216,7 +224,7 @@ export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
               padding: 16,
               borderRadius: 'var(--radius)',
               backgroundColor: isOverLimit ? 'var(--amber-bg)' : 'var(--bg)',
-              border: `2px solid ${isOverLimit ? 'var(--amber)' : 'var(--line)'}`
+              border: `2px solid ${isOverLimit ? 'var(--amber-solid)' : 'var(--line)'}`
             }}
           >
             <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>
@@ -227,8 +235,21 @@ export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
               <strong style={{ color: 'var(--red)' }}>Yeni borç {formatTL(newBalance)}</strong>
             </div>
             {isOverLimit && (
-              <div style={{ color: 'var(--amber)', fontSize: 15, fontWeight: 700, marginTop: 4 }}>
-                ⚠ Dikkat: Müşteri kredi limitini ({formatTL(selectedCustomer.creditLimitKurus!)}) aşıyor!
+              <div
+                style={{
+                  color: 'var(--amber)',
+                  fontSize: 15,
+                  fontWeight: 700,
+                  marginTop: 6,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6
+                }}
+              >
+                <IconAlertTriangle size={18} />
+                <span>
+                  Dikkat: Müşteri kredi limitini ({formatTL(selectedCustomer.creditLimitKurus!)}) aşıyor!
+                </span>
               </div>
             )}
           </div>
@@ -241,6 +262,7 @@ export const VeresiyePaymentDialog: React.FC<VeresiyePaymentDialogProps> = ({
           <Button
             type="button"
             variant="primary"
+            icon={<IconCheck size={20} />}
             onClick={() => selectedCustomer && onConfirm(selectedCustomer.id)}
             disabled={!selectedCustomer}
             style={{ flex: 1 }}

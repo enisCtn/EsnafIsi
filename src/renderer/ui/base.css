@@ -27,6 +27,27 @@ input, button, select, textarea {
   color: inherit;
 }
 
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--focus) !important;
+  box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.14);
+}
+
+.esnaf-btn {
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.06s ease, filter 0.1s ease, background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.esnaf-btn:not(:disabled):hover {
+  filter: brightness(0.96);
+}
+
+.esnaf-btn:not(:disabled):active {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

@@ -5,6 +5,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MoneyInput } from '../../src/renderer/ui/MoneyInput'
 import { Dialog } from '../../src/renderer/ui/Dialog'
 import { TabBar } from '../../src/renderer/ui/TabBar'
+import { resolvePreferences, PREFERENCE_DEFINITIONS } from '../../src/shared/preferences'
 
 describe('UI component suite', () => {
   it('MoneyInput accepts "12,50" and calls onChange(1250)', () => {
@@ -79,5 +80,23 @@ describe('UI component suite', () => {
     )
     const amberBadge = screen.getByTestId('tab-badge')
     expect(amberBadge.textContent).toContain('4')
+  })
+
+  it('resolvePreferences returns defaults and overrides configured toggles', () => {
+    const defaults = resolvePreferences({})
+    expect(defaults.askMorningFloat).toBe(true)
+    expect(defaults.askEveningCashCount).toBe(true)
+    expect(defaults.enableExpiryTracking).toBe(true)
+    expect(defaults.showQuickKeys).toBe(true)
+    expect(defaults.enableVeresiyeLimitWarning).toBe(true)
+    expect(PREFERENCE_DEFINITIONS.length).toBeGreaterThanOrEqual(5)
+
+    const custom = resolvePreferences({
+      askMorningFloat: false,
+      showQuickKeys: false
+    })
+    expect(custom.askMorningFloat).toBe(false)
+    expect(custom.showQuickKeys).toBe(false)
+    expect(custom.enableExpiryTracking).toBe(true)
   })
 })

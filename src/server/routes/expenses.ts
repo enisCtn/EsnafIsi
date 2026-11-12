@@ -6,7 +6,7 @@ import {
   cashWithdrawal,
   listExpenses
 } from '../services/expenses'
-import { getOpenSession } from '../services/cash'
+import { ensureOpenSession } from '../services/cash'
 import {
   ExpenseCreateSchema,
   IkramCreateSchema,
@@ -19,7 +19,7 @@ export function registerExpenseRoutes(
   orm: BetterSQLite3Database<Record<string, unknown>>
 ) {
   server.post('/api/expenses', async (request, reply) => {
-    const session = getOpenSession(orm)
+    const session = ensureOpenSession(orm)
     if (!session) {
       throw new AppError('GUN_ACILMADI')
     }
@@ -34,7 +34,7 @@ export function registerExpenseRoutes(
   })
 
   server.post('/api/expenses/ikram', async (request, reply) => {
-    const session = getOpenSession(orm)
+    const session = ensureOpenSession(orm)
     if (!session) {
       throw new AppError('GUN_ACILMADI')
     }
@@ -49,7 +49,7 @@ export function registerExpenseRoutes(
   })
 
   server.post('/api/expenses/withdrawal', async (request, reply) => {
-    const session = getOpenSession(orm)
+    const session = ensureOpenSession(orm)
     if (!session) {
       throw new AppError('GUN_ACILMADI')
     }

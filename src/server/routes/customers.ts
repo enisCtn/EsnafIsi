@@ -8,7 +8,7 @@ import {
   getCustomerHistory,
   receivePayment
 } from '../services/customers'
-import { getOpenSession } from '../services/cash'
+import { ensureOpenSession } from '../services/cash'
 import {
   CustomerCreateSchema,
   CustomerPatchSchema,
@@ -54,7 +54,7 @@ export function registerCustomerRoutes(
   server.post<{ Params: { id: string } }>(
     '/api/customers/:id/payments',
     async (request, reply) => {
-      const session = getOpenSession(orm)
+      const session = ensureOpenSession(orm)
       if (!session) {
         throw new AppError('GUN_ACILMADI')
       }

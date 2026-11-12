@@ -3,7 +3,21 @@ import { api } from '../../api'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Toast } from '../../ui/Toast'
+import {
+  IconSliders,
+  IconSettings,
+  IconUsb,
+  IconShield,
+  IconTrash,
+  IconCheck
+} from '../../ui/icons'
 import { formatDateTR } from '../../../shared/dates'
+import {
+  PREFERENCE_DEFINITIONS,
+  resolvePreferences,
+  DEFAULT_PREFERENCES,
+  type PreferenceKeyMap
+} from '../../../shared/preferences'
 
 interface Drive {
   letter: string
@@ -26,6 +40,7 @@ export const AyarlarScreen: React.FC = () => {
   const [usbVolumeSerial, setUsbVolumeSerial] = useState<string | null>(null)
   const [usbLabel, setUsbLabel] = useState<string | null>(null)
   const [demoDataSeeded, setDemoDataSeeded] = useState<boolean>(false)
+  const [prefs, setPrefs] = useState<PreferenceKeyMap>(DEFAULT_PREFERENCES)
 
   // Dialogs
   const [isUsbPickerOpen, setIsUsbPickerOpen] = useState(false)
@@ -57,6 +72,7 @@ export const AyarlarScreen: React.FC = () => {
       setUsbVolumeSerial(s.usbVolumeSerial || null)
       setUsbLabel(s.usbLabel || null)
       setDemoDataSeeded(!!s.demoDataSeeded)
+      setPrefs(resolvePreferences(s))
     } catch {
       // ignore
     }
@@ -73,12 +89,24 @@ export const AyarlarScreen: React.FC = () => {
         shopName: shopName.trim(),
         expiryWarnDays: Number(expiryWarnDays)
       })
-      setToastMessage('✓ Genel ayarlar kaydedildi')
+      setToastMessage('Genel ayarlar kaydedildi')
       await loadSettings()
     } catch (err: any) {
       alert(err.message || 'Ayarlar kaydedilemedi')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleTogglePreference = async (key: keyof PreferenceKeyMap) => {
+    const nextValue = !prefs[key]
+    setPrefs((prev) => ({ ...prev, [key]: nextValue }))
+    try {
+      await api('PUT', '/api/settings', { [key]: nextValue })
+      setToastMessage('Tercih güncellendi')
+    } catch {
+      // revert on error
+      setPrefs((prev) => ({ ...prev, [key]: !nextValue }))
     }
   }
 
@@ -88,11 +116,11 @@ export const AyarlarScreen: React.FC = () => {
         const res = await (window as any).esnaf.backup.run('manuel')
         setToastMessage(
           res.usbStatus === 'OK'
-            ? '✓ Yedekleme tamamlandı (Yerel + USB)'
-            : '✓ Yerel yedek alındı'
+            ? 'Yedekleme tamamlandı (Yerel + USB)'
+            : 'Yerel yedek alındı'
         )
       } else {
-        setToastMessage('✓ Yedekleme simüle edildi')
+        setToastMessage('Yedekleme simüle edildi')
       }
       await loadSettings()
     } catch (err: any) {
@@ -126,7 +154,7 @@ export const AyarlarScreen: React.FC = () => {
         })
       }
       setIsUsbPickerOpen(false)
-      setToastMessage(`✓ USB seçildi: ${drive.label || drive.letter}`)
+      setToastMessage(`USB seçildi: ${drive.label || drive.letter}`)
       await loadSettings()
     } catch (err: any) {
       alert(err.message || 'USB seçilemedi')
@@ -177,7 +205,7 @@ export const AyarlarScreen: React.FC = () => {
 
       await (window as any).esnaf.backup.restoreConfirm(restoreFilePath, secret)
       setIsRestoreOpen(false)
-      setToastMessage('✓ Veritabanı başarıyla geri yüklendi')
+      setToastMessage('Veritabanı başarıyla geri yüklendi')
     } catch (err: any) {
       alert(err.message || 'Geri yükleme başarısız')
     }
@@ -200,7 +228,7 @@ export const AyarlarScreen: React.FC = () => {
       setNewPassword('')
       setConfirmNewPassword('')
       setPwChangeError(null)
-      setToastMessage('✓ Yedek şifresi değiştirildi')
+      setToastMessage('Yedek şifresi değiştirildi')
     } catch (err: any) {
       setPwChangeError(err.message || 'Şifre değiştirilemedi. Eski şifreyi kontrol edin.')
     }
@@ -211,7 +239,7 @@ export const AyarlarScreen: React.FC = () => {
 
     try {
       await api('POST', '/api/settings/delete-demo')
-      setToastMessage('✓ Örnek veriler başarıyla silindi')
+      setToastMessage('Örnek veriler başarıyla silindi')
       await loadSettings()
     } catch (err: any) {
       alert(err.message || 'Örnek veriler silinemedi.')
@@ -227,9 +255,120 @@ export const AyarlarScreen: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', padding: 32 }}>
-      <h2 style={{ fontSize: 28, margin: '0 0 24px 0' }}>Sistem ve Yedekleme Ayarları</h2>
+      <h2 style={{ fontSize: 28, margin: '0 0 24px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <IconSettings size={28} />
+        <span>Sistem, Modül ve Yedekleme Ayarları</span>
+      </h2>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, maxWidth: 1100 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, maxWidth: 1180 }}>
+        {/* Full-Width Modular Config Panel: Özellik ve Çalışma Tercihleri */}
+        <div
+          style={{
+            gridColumn: '1 / -1',
+            background: 'var(--surface)',
+            padding: 24,
+            borderRadius: 'var(--radius)',
+            border: '2px solid var(--line)',
+            boxShadow: 'var(--shadow-sm)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16
+          }}
+        >
+          <div style={{ borderBottom: '2px solid var(--line)', paddingBottom: 12 }}>
+            <h3 style={{ margin: 0, fontSize: 21, display: 'flex', alignItems: 'center', gap: 10 }}>
+              <IconSliders size={22} />
+              <span>Özellik ve Çalışma Tercihleri (Modül Yapılandırması)</span>
+            </h3>
+            <div style={{ fontSize: 15, color: 'var(--muted)', marginTop: 4 }}>
+              Dükkanınızın çalışma şekline göre istediğiniz özellikleri tek tıkla açıp kapatabilirsiniz.
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            {PREFERENCE_DEFINITIONS.map((def) => {
+              const isEnabled = prefs[def.key]
+              return (
+                <div
+                  key={def.key}
+                  onClick={() => handleTogglePreference(def.key)}
+                  data-testid={`pref-toggle-${def.key}`}
+                  style={{
+                    padding: '14px 18px',
+                    borderRadius: 'var(--radius)',
+                    border: `2px solid ${isEnabled ? 'var(--green)' : 'var(--line)'}`,
+                    backgroundColor: isEnabled ? 'var(--surface)' : 'var(--bg)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 16,
+                    cursor: 'pointer',
+                    transition: 'border-color 0.1s, background-color 0.1s'
+                  }}
+                >
+                  <div style={{ flex: 1 }}>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: 'var(--blue)',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.4,
+                        marginBottom: 2
+                      }}
+                    >
+                      {def.categoryLabel}
+                    </div>
+                    <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}>
+                      {def.title}
+                    </div>
+                    <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 3, lineHeight: 1.35 }}>
+                      {def.description}
+                    </div>
+                  </div>
+
+                  {/* High-Contrast Pill Switch */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isEnabled}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleTogglePreference(def.key)
+                    }}
+                    style={{
+                      minWidth: 92,
+                      height: 40,
+                      padding: '0 12px',
+                      borderRadius: 20,
+                      border: `2px solid ${isEnabled ? 'var(--green)' : 'var(--line-strong)'}`,
+                      backgroundColor: isEnabled ? 'var(--green)' : '#E5E2DA',
+                      color: isEnabled ? '#FFFFFF' : 'var(--muted)',
+                      fontWeight: 700,
+                      fontSize: 14,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      flexShrink: 0
+                    }}
+                  >
+                    {isEnabled ? (
+                      <>
+                        <IconCheck size={16} />
+                        <span>AÇIK</span>
+                      </>
+                    ) : (
+                      <span>KAPALI</span>
+                    )}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
         {/* Card 1: Dükkan & Genel Ayarlar */}
         <div
           style={{
@@ -237,12 +376,16 @@ export const AyarlarScreen: React.FC = () => {
             padding: 24,
             borderRadius: 'var(--radius)',
             border: '2px solid var(--line)',
+            boxShadow: 'var(--shadow-sm)',
             display: 'flex',
             flexDirection: 'column',
             gap: 16
           }}
         >
-          <h3 style={{ margin: 0, fontSize: 20 }}>Dükkan & Uyarı Ayarları</h3>
+          <h3 style={{ margin: 0, fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <IconSettings size={20} />
+            <span>Dükkan & SKT Eşiği</span>
+          </h3>
 
           <div>
             <label style={{ display: 'block', fontSize: 15, color: 'var(--muted)', marginBottom: 6 }}>
@@ -291,6 +434,7 @@ export const AyarlarScreen: React.FC = () => {
 
           <Button
             variant="primary"
+            icon={<IconCheck size={18} />}
             onClick={handleSaveGeneral}
             disabled={isSaving}
             style={{ height: 48, minHeight: 48, marginTop: 8 }}
@@ -306,12 +450,16 @@ export const AyarlarScreen: React.FC = () => {
             padding: 24,
             borderRadius: 'var(--radius)',
             border: '2px solid var(--line)',
+            boxShadow: 'var(--shadow-sm)',
             display: 'flex',
             flexDirection: 'column',
             gap: 16
           }}
         >
-          <h3 style={{ margin: 0, fontSize: 20 }}>Veri Yedekleme & USB</h3>
+          <h3 style={{ margin: 0, fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <IconUsb size={20} />
+            <span>Veri Yedekleme & USB</span>
+          </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -335,6 +483,7 @@ export const AyarlarScreen: React.FC = () => {
           <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
             <Button
               variant="green"
+              icon={<IconShield size={18} />}
               onClick={handleManualBackup}
               style={{ flex: 1, height: 44, minHeight: 44, fontSize: 15 }}
             >
@@ -342,6 +491,7 @@ export const AyarlarScreen: React.FC = () => {
             </Button>
             <Button
               variant="plain"
+              icon={<IconUsb size={18} />}
               onClick={openUsbPicker}
               style={{ flex: 1, height: 44, minHeight: 44, fontSize: 15 }}
             >
@@ -374,7 +524,8 @@ export const AyarlarScreen: React.FC = () => {
               background: 'var(--surface)',
               padding: 24,
               borderRadius: 'var(--radius)',
-              border: '2px solid var(--amber)',
+              border: '2px solid var(--amber-solid)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               flexDirection: 'column',
               gap: 12
@@ -386,6 +537,7 @@ export const AyarlarScreen: React.FC = () => {
             </p>
             <Button
               variant="red"
+              icon={<IconTrash size={18} />}
               onClick={handleDeleteDemo}
               style={{ height: 48, minHeight: 48, fontSize: 16, marginTop: 8 }}
             >
@@ -519,7 +671,10 @@ export const AyarlarScreen: React.FC = () => {
                 fontSize: 15
               }}
             >
-              <div style={{ fontWeight: 700, color: 'var(--green)', fontSize: 16 }}>✓ Yedek Doğrulandı</div>
+              <div style={{ fontWeight: 700, color: 'var(--green)', fontSize: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <IconCheck size={18} />
+                <span>Yedek Doğrulandı</span>
+              </div>
               <div>Toplam Satış Sayısı: <strong>{restorePreview.sales}</strong></div>
               <div>Kayıtlı Müşteri: <strong>{restorePreview.customers}</strong></div>
               <div>Kayıtlı Ürün: <strong>{restorePreview.products}</strong></div>

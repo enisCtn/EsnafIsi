@@ -4,19 +4,35 @@ import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { MoneyInput } from '../../ui/MoneyInput'
 import { Toast } from '../../ui/Toast'
+import {
+  IconBolt,
+  IconDroplet,
+  IconFlame,
+  IconHome,
+  IconWifi,
+  IconCalculator,
+  IconReceipt,
+  IconGift,
+  IconCashOut
+} from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
 import { todayLocal } from '../../../shared/dates'
 import type { Expense, ProductWithStock } from '../../../shared/api-types'
 import type { ExpenseCategory, MoneySource } from '../../../shared/enums'
 
-const EXPENSE_CATEGORIES: { key: ExpenseCategory; label: string; defaultSource: MoneySource }[] = [
-  { key: 'ELEKTRIK', label: 'Elektrik', defaultSource: 'BANKA' },
-  { key: 'SU', label: 'Su', defaultSource: 'BANKA' },
-  { key: 'DOGALGAZ', label: 'Doğalgaz', defaultSource: 'BANKA' },
-  { key: 'KIRA', label: 'Kira', defaultSource: 'BANKA' },
-  { key: 'INTERNET', label: 'İnternet', defaultSource: 'BANKA' },
-  { key: 'MUHASEBE', label: 'Muhasebe', defaultSource: 'BANKA' },
-  { key: 'DIGER', label: 'Diğer Masraf', defaultSource: 'KASA' }
+const EXPENSE_CATEGORIES: {
+  key: ExpenseCategory
+  label: string
+  defaultSource: MoneySource
+  icon: React.ReactNode
+}[] = [
+  { key: 'ELEKTRIK', label: 'Elektrik', defaultSource: 'BANKA', icon: <IconBolt size={20} /> },
+  { key: 'SU', label: 'Su', defaultSource: 'BANKA', icon: <IconDroplet size={20} /> },
+  { key: 'DOGALGAZ', label: 'Doğalgaz', defaultSource: 'BANKA', icon: <IconFlame size={20} /> },
+  { key: 'KIRA', label: 'Kira', defaultSource: 'BANKA', icon: <IconHome size={20} /> },
+  { key: 'INTERNET', label: 'İnternet', defaultSource: 'BANKA', icon: <IconWifi size={20} /> },
+  { key: 'MUHASEBE', label: 'Muhasebe', defaultSource: 'BANKA', icon: <IconCalculator size={20} /> },
+  { key: 'DIGER', label: 'Diğer Masraf', defaultSource: 'KASA', icon: <IconReceipt size={20} /> }
 ]
 
 export const GiderScreen: React.FC = () => {
@@ -174,11 +190,12 @@ export const GiderScreen: React.FC = () => {
             <Button
               key={cat.key}
               variant="plain"
+              icon={cat.icon}
               onClick={() => openExpenseDialog(cat)}
               style={{
                 minHeight: 64,
                 height: 64,
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -194,6 +211,7 @@ export const GiderScreen: React.FC = () => {
         <div style={{ display: 'flex', gap: 16, marginTop: 8 }}>
           <Button
             variant="plain"
+            icon={<IconGift size={22} />}
             onClick={() => {
               setSelectedIkramProduct(null)
               setIkramSearch('')
@@ -212,11 +230,12 @@ export const GiderScreen: React.FC = () => {
               background: 'var(--green-bg)'
             }}
           >
-            🎁 İkram Kaydet (Müşteri / Personele İkram)
+            İkram Kaydet (Müşteri / Personele İkram)
           </Button>
 
           <Button
-            variant="plain"
+            variant="amber"
+            icon={<IconCashOut size={22} />}
             onClick={() => {
               setWithdrawalAmountKurus(null)
               setWithdrawalNote('')
@@ -227,13 +246,10 @@ export const GiderScreen: React.FC = () => {
               minHeight: 56,
               height: 56,
               fontSize: 18,
-              fontWeight: 700,
-              border: '2px solid var(--amber)',
-              color: 'var(--amber)',
-              background: 'var(--amber-bg)'
+              fontWeight: 700
             }}
           >
-            💸 Kasadan Para Çıkışı (Bozuk Para / Şahsi Çekim)
+            Kasadan Para Çıkışı (Bozuk Para / Şahsi Çekim)
           </Button>
         </div>
       </div>

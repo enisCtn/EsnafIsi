@@ -1,5 +1,6 @@
 import React from 'react'
 import { Button } from './Button'
+import { IconAlertTriangle, IconInfo } from './icons'
 
 export interface BannerProps {
   variant?: 'amber' | 'red'
@@ -23,10 +24,10 @@ export const Banner: React.FC<BannerProps> = ({
       role="alert"
       style={{
         width: '100%',
-        padding: '12px 24px',
+        padding: '10px 24px',
         backgroundColor: isRed ? 'var(--red-bg)' : 'var(--amber-bg)',
         color: isRed ? 'var(--red)' : 'var(--amber)',
-        borderBottom: `2px solid ${isRed ? 'var(--red)' : 'var(--amber)'}`,
+        borderBottom: `2px solid ${isRed ? 'var(--red)' : 'var(--amber-solid)'}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -37,19 +38,17 @@ export const Banner: React.FC<BannerProps> = ({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span>{isRed ? '⚠' : 'ℹ'}</span>
+        {isRed ? <IconAlertTriangle size={22} /> : <IconInfo size={22} />}
         <span>{message}</span>
       </div>
       {actionText && onAction && (
         <Button
-          variant={isRed ? 'red' : 'plain'}
+          variant={isRed ? 'red' : 'amber'}
           onClick={onAction}
           style={{
             minHeight: 40,
             padding: '6px 16px',
-            fontSize: 16,
-            borderColor: isRed ? 'var(--red)' : 'var(--amber)',
-            color: isRed ? 'var(--red)' : 'var(--amber)'
+            fontSize: 16
           }}
         >
           {actionText}
