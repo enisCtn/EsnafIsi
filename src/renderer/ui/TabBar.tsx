@@ -68,10 +68,12 @@ export const TabBar: React.FC<TabBarProps> = ({
         borderBottom: '2px solid var(--line)',
         padding: '0 10px',
         boxShadow: 'var(--shadow-sm)',
-        userSelect: 'none'
+        userSelect: 'none',
+        overflowX: 'auto',
+        flexShrink: 0
       }}
     >
-      <div style={{ display: 'flex', gap: 6, flex: 1 }}>
+      <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 'max-content' }}>
         {tabs
           .filter((t) => !t.isSettings)
           .map((tab) => {
@@ -87,9 +89,11 @@ export const TabBar: React.FC<TabBarProps> = ({
                 onClick={() => onSelectTab(tab.key)}
                 style={{
                   minHeight: 58,
-                  padding: '0 20px',
-                  fontSize: 19,
+                  padding: '0 16px',
+                  fontSize: 18,
                   fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   border: 'none',
                   borderBottom: isActive
                     ? '4px solid var(--blue)'
@@ -131,7 +135,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           })}
       </div>
 
-      <div>
+      <div style={{ flexShrink: 0 }}>
         {tabs
           .filter((t) => t.isSettings)
           .map((tab) => {
@@ -145,9 +149,10 @@ export const TabBar: React.FC<TabBarProps> = ({
                 onClick={() => onSelectTab(tab.key)}
                 style={{
                   minHeight: 58,
-                  padding: '0 18px',
+                  padding: '0 16px',
                   fontSize: 18,
                   fontWeight: 600,
+                  whiteSpace: 'nowrap',
                   border: 'none',
                   borderBottom: isActive
                     ? '4px solid var(--blue)'

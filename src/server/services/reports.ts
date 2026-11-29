@@ -10,6 +10,7 @@ import {
   products
 } from '../db/schema'
 import { localDayRange, addDays } from '../../shared/dates'
+import type { Unit } from '../../shared/enums'
 
 export interface RangeReport {
   sales: {
@@ -30,6 +31,7 @@ export interface RangeReport {
   topProducts: {
     productId: number
     name: string
+    unit: Unit
     qtyMilli: number
     revenueKurus: number
   }[]
@@ -90,7 +92,7 @@ export function getRangeReport(
   let totalCostOfSales = 0
   const productRevenueMap = new Map<
     number,
-    { name: string; qtyMilli: number; revenueKurus: number }
+    { name: string; unit: Unit; qtyMilli: number; revenueKurus: number }
   >()
 
   if (saleIds.length > 0) {
@@ -98,6 +100,7 @@ export function getRangeReport(
       .select({
         productId: saleItems.productId,
         name: products.name,
+        unit: products.unit,
         qtyMilli: saleItems.qtyMilli,
         lineTotalKurus: saleItems.lineTotalKurus,
         costTotalKurus: saleItems.costTotalKurus
@@ -112,6 +115,7 @@ export function getRangeReport(
 
       const existing = productRevenueMap.get(item.productId) ?? {
         name: item.name,
+        unit: item.unit,
         qtyMilli: 0,
         revenueKurus: 0
       }
@@ -125,37 +129,52 @@ export function getRangeReport(
   let totalCostOfRefunds = 0
   if (refundIds.length > 0) {
     const refItems = orm
-      .select({ costKurus: refundItems.costKurus })
+      .select({
+        productId: saleItems.productId,
+        qtyMilli: refundItems.qtyMilli,
+        amountKurus: refundItems.amountKurus,
+        costKurus: refundItems.costKurus
+      })
       .from(refundItems)
+      .innerJoin(saleItems, eq(refundItems.saleItemId, saleItems.id))
       .where(inArray(refundItems.refundId, refundIds))
       .all()
-    totalCostOfRefunds = refItems.reduce((acc, r) => acc + r.costKurus, 0)
+
+    for (const r of refItems) {
+      totalCostOfRefunds += r.costKurus
+      const existing = productRevenueMap.get(r.productId)
+      if (existing) {
+        existing.qtyMilli = Math.max(0, existing.qtyMilli - r.qtyMilli)
+        existing.revenueKurus = Math.max(0, existing.revenueKurus - r.amountKurus)
+      }
+    }
   }
 
   const costOfGoods = totalCostOfSales - totalCostOfRefunds
 
-  // 4. Expenses in range
+  // 4. Expenses in range (exclude owner cash withdrawals from operating P&L expenses)
   const expensesInRange = orm
     .select()
     .from(expenses)
     .where(and(gte(expenses.createdAt, fromIso), lte(expenses.createdAt, toIso)))
     .all()
 
-  const totalExpenses = expensesInRange.reduce(
-    (acc, e) => acc + e.amountKurus,
-    0
-  )
+  const totalExpenses = expensesInRange
+    .filter((e) => e.category !== 'KASADAN_CIKIS')
+    .reduce((acc, e) => acc + e.amountKurus, 0)
 
   const netProfit = netSales - costOfGoods - totalExpenses
 
-  // 5. Top 10 products by revenue
+  // 5. Top 10 products by net revenue
   const topProducts = Array.from(productRevenueMap.entries())
     .map(([productId, data]) => ({
       productId,
       name: data.name,
+      unit: data.unit,
       qtyMilli: data.qtyMilli,
       revenueKurus: data.revenueKurus
     }))
+    .filter((p) => p.qtyMilli > 0)
     .sort((a, b) => b.revenueKurus - a.revenueKurus)
     .slice(0, 10)
 

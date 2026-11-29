@@ -3,6 +3,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { SatisScreen } from '../../src/renderer/screens/Satis'
+import { KgQtyDialog } from '../../src/renderer/screens/Satis/KgQtyDialog'
 import * as apiModule from '../../src/renderer/api'
 
 // Mock the API module
@@ -180,10 +181,13 @@ describe('Satis Screen web tests', () => {
     })
   })
 
-  it('the keydown focus guard forwards digits to the scan field', () => {
+  it('the keydown focus guard forwards digits to the scan field', async () => {
     render(<SatisScreen />)
 
     const scanInput = screen.getByPlaceholderText('Barkod okutun veya ürün adı yazın...') as HTMLInputElement
+    await waitFor(() => {
+      expect(screen.getByText('Ekmek')).toBeDefined()
+    })
 
     // Ensure focus is outside input (e.g. on body)
     scanInput.blur()
@@ -195,5 +199,61 @@ describe('Satis Screen web tests', () => {
     // Scan input should receive focus and have the digit
     expect(document.activeElement).toBe(scanInput)
     expect(scanInput.value).toContain('8')
+  })
+
+  it('keyboard ArrowUp + plus mutates the newly selected first row (no stale selectedIndex)', async () => {
+    render(<SatisScreen />)
+
+    const input = screen.getByPlaceholderText('Barkod okutun veya ürün adı yazın...') as HTMLInputElement
+
+    // Add Ekmek (row 0) then Süt 1L (row 1, selected)
+    fireEvent.change(input, { target: { value: '8690001111' } })
+    fireEvent.submit(input)
+    await waitFor(() => expect(screen.getByText('1 adet')).toBeDefined())
+
+    fireEvent.change(input, { target: { value: '8690002222' } })
+    fireEvent.submit(input)
+    await waitFor(() => expect(screen.getAllByText('1 adet').length).toBe(2))
+
+    // Blur scan input, move selection up to row 0 (Ekmek), press '+'
+    input.blur()
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    fireEvent.keyDown(window, { key: '+' })
+
+    // Ekmek (10 TL x 2 = 20 TL) + Süt (30 TL x 1 = 30 TL) = ₺50,00
+    await waitFor(() => {
+      expect(screen.getByText('₺50,00')).toBeDefined()
+    })
+  })
+
+  it('KgQtyDialog NumPad preserves decimal comma (1,25 -> 1250 milli)', () => {
+    const onConfirm = vi.fn()
+    const cheese = {
+      ...sampleBread,
+      id: 99,
+      name: 'Peynir',
+      unit: 'KG' as const,
+      salePriceKurus: 18000
+    }
+
+    render(
+      <KgQtyDialog
+        isOpen={true}
+        product={cheese}
+        onConfirm={onConfirm}
+        onClose={() => {}}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '1' }))
+    fireEvent.click(screen.getByRole('button', { name: ',' }))
+    fireEvent.click(screen.getByRole('button', { name: '2' }))
+    fireEvent.click(screen.getByRole('button', { name: '5' }))
+
+    const input = screen.getByPlaceholderText('0,000 kg') as HTMLInputElement
+    expect(input.value).toBe('1,25')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sepete Ekle' }))
+    expect(onConfirm).toHaveBeenCalledWith(1250)
   })
 })

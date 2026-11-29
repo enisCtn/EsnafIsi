@@ -6,6 +6,7 @@ import { MoneyInput } from '../../ui/MoneyInput'
 import { Toast } from '../../ui/Toast'
 import { IconCheck, IconChart, IconHistory } from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
+import { formatQty } from '../../../shared/qty'
 import { todayLocal, addDays, formatDateTR } from '../../../shared/dates'
 import { resolvePreferences, DEFAULT_PREFERENCES, type PreferenceKeyMap } from '../../../shared/preferences'
 import type { ZReport, CashSession, RangeReport } from '../../../shared/api-types'
@@ -48,9 +49,10 @@ export function getLastMonthRange(todayStr: string = todayLocal()): { from: stri
   }
 }
 
-export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
-  onNavigateToStok
-}) => {
+export const GunSonuScreen: React.FC<{
+  onNavigateToStok?: () => void
+  onGlobalDataChange?: () => void
+}> = ({ onNavigateToStok, onGlobalDataChange }) => {
   const [activeView, setActiveView] = useState<'TODAY' | 'HISTORY'>('TODAY')
   const [session, setSession] = useState<(CashSession & { isStale?: boolean }) | null>(null)
   const [zReport, setZReport] = useState<ZReport | null>(null)
@@ -114,6 +116,7 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
       setSession(null)
       setZReport(null)
       setToastMessage('✓ Gün kapatıldı. Yedek alındı.')
+      onGlobalDataChange?.()
     } catch (err: any) {
       alert(err.message || 'Gün kapatılamadı')
     }
@@ -699,7 +702,7 @@ export const GunSonuScreen: React.FC<{ onNavigateToStok?: () => void }> = ({
                                 {idx + 1}. {p.name}
                               </td>
                               <td style={{ textAlign: 'right', padding: '8px', fontVariantNumeric: 'tabular-nums' }}>
-                                {p.qtyMilli / 1000}
+                                {formatQty(p.qtyMilli, p.unit || 'ADET')}
                               </td>
                               <td style={{ textAlign: 'right', padding: '8px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                                 {formatTL(p.revenueKurus)}

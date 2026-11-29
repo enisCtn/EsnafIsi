@@ -6,11 +6,13 @@ import { MoneyInput } from '../../ui/MoneyInput'
 import { Toast } from '../../ui/Toast'
 import { NewProductDialog } from '../Satis/NewProductDialog'
 import { formatTL } from '../../../shared/money'
+import { formatQty } from '../../../shared/qty'
 import { formatDateTR } from '../../../shared/dates'
+import { resolvePreferences, DEFAULT_PREFERENCES, type PreferenceKeyMap } from '../../../shared/preferences'
 import type { AlertsResult, ProductWithStock, Product } from '../../../shared/api-types'
 import type { Unit } from '../../../shared/enums'
 
-type FilterKey = 'ALL' | 'EXPIRED' | 'EXPIRING' | 'OUT_OF_STOCK' | 'LOW_STOCK'
+export type StokFilterKey = 'ALL' | 'EXPIRED' | 'EXPIRING' | 'OUT_OF_STOCK' | 'LOW_STOCK'
 
 interface BatchItem {
   id: number
@@ -18,7 +20,7 @@ interface BatchItem {
   supplierId?: number | null
   qtyReceivedMilli: number
   qtyLeftMilli: number
-  costPriceKurus: number
+  unitCostKurus: number
   expiryDate?: string | null
   receivedAt: string
 }
@@ -32,11 +34,15 @@ const QUICK_COLORS = [
   { label: 'Gri', value: '#5B6168' }
 ]
 
-export const StokScreen: React.FC = () => {
+export const StokScreen: React.FC<{
+  requestedFilter?: { filter: StokFilterKey; nonce: number } | null
+  onGlobalDataChange?: () => void
+}> = ({ requestedFilter, onGlobalDataChange }) => {
   const [alerts, setAlerts] = useState<AlertsResult | null>(null)
   const [products, setProducts] = useState<ProductWithStock[]>([])
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState<FilterKey>('ALL')
+  const [activeFilter, setActiveFilter] = useState<StokFilterKey>('ALL')
+  const [prefs, setPrefs] = useState<PreferenceKeyMap>(DEFAULT_PREFERENCES)
 
   // Selected product detail modal
   const [selectedProduct, setSelectedProduct] = useState<ProductWithStock | null>(null)
@@ -76,23 +82,51 @@ export const StokScreen: React.FC = () => {
     }
   }
 
-  const loadProducts = async () => {
+  const loadProducts = async (): Promise<ProductWithStock[]> => {
     try {
       const q = searchQuery.trim()
       const data = await api<ProductWithStock[]>('GET', `/api/products?q=${encodeURIComponent(q)}`)
       setProducts(data)
+      return data
     } catch {
-      // ignore
+      return []
     }
   }
 
   useEffect(() => {
     loadAlerts()
+    api<Record<string, any>>('GET', '/api/settings')
+      .then((s) => setPrefs(resolvePreferences(s)))
+      .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (requestedFilter) {
+      setActiveFilter(requestedFilter.filter)
+    }
+  }, [requestedFilter])
+
+  useEffect(() => {
+    if (!prefs.enableExpiryTracking && (activeFilter === 'EXPIRED' || activeFilter === 'EXPIRING')) {
+      setActiveFilter('ALL')
+    }
+  }, [prefs.enableExpiryTracking, activeFilter])
 
   useEffect(() => {
     loadProducts()
   }, [searchQuery])
+
+  const getNextAvailableQuickOrder = (excludeProductId?: number): number => {
+    const used = new Set(
+      products
+        .filter((p) => p.isQuickKey && p.id !== excludeProductId && p.quickKeyOrder != null)
+        .map((p) => p.quickKeyOrder!)
+    )
+    for (let slot = 1; slot <= 20; slot++) {
+      if (!used.has(slot)) return slot
+    }
+    return 1
+  }
 
   const openProductDetail = async (prod: ProductWithStock) => {
     setSelectedProduct(prod)
@@ -106,7 +140,11 @@ export const StokScreen: React.FC = () => {
         : String(Math.round(prod.minStockMilli / 1000))
     )
     setEditIsQuickKey(prod.isQuickKey || false)
-    setEditQuickOrder(String(prod.quickKeyOrder || 1))
+    setEditQuickOrder(
+      prod.isQuickKey && prod.quickKeyOrder
+        ? String(prod.quickKeyOrder)
+        : String(getNextAvailableQuickOrder(prod.id))
+    )
     setEditQuickColor(prod.quickKeyColor || '#1F5FBF')
 
     try {
@@ -118,8 +156,35 @@ export const StokScreen: React.FC = () => {
     setIsDetailOpen(true)
   }
 
+  const parsedEditQuickOrder = parseInt(editQuickOrder, 10)
+  const quickKeyConflict =
+    editIsQuickKey && selectedProduct && !isNaN(parsedEditQuickOrder)
+      ? products.find(
+          (p) =>
+            p.id !== selectedProduct.id &&
+            p.isQuickKey &&
+            p.quickKeyOrder === parsedEditQuickOrder
+        ) || null
+      : null
+
+  const refreshSelectedProduct = async (productId: number) => {
+    const refreshed = await loadProducts()
+    const match = refreshed.find((p) => p.id === productId)
+    if (match) {
+      setSelectedProduct(match)
+    }
+    await loadAlerts()
+    onGlobalDataChange?.()
+  }
+
   const handleSaveProduct = async () => {
     if (!selectedProduct || !editName.trim()) return
+    if (quickKeyConflict) {
+      alert(
+        `Sıra #${parsedEditQuickOrder} zaten "${quickKeyConflict.name}" ürününde kullanılıyor. Lütfen farklı bir sıra numarası seçin.`
+      )
+      return
+    }
 
     const minStockNum =
       editUnit === 'KG'
@@ -142,6 +207,7 @@ export const StokScreen: React.FC = () => {
       setIsDetailOpen(false)
       await loadProducts()
       await loadAlerts()
+      onGlobalDataChange?.()
     } catch (err: any) {
       alert(err.message || 'Ürün güncellenemedi')
     }
@@ -169,8 +235,7 @@ export const StokScreen: React.FC = () => {
       setToastMessage('✓ Fire/Zayi kaydedildi')
       const updatedBatches = await api<BatchItem[]>('GET', `/api/stock/batches?productId=${selectedProduct.id}`)
       setBatches(updatedBatches)
-      await loadProducts()
-      await loadAlerts()
+      await refreshSelectedProduct(selectedProduct.id)
     } catch (err: any) {
       alert(err.message || 'İşlem başarısız')
     }
@@ -198,8 +263,7 @@ export const StokScreen: React.FC = () => {
       setToastMessage('✓ Tedarikçiye iade kaydedildi')
       const updatedBatches = await api<BatchItem[]>('GET', `/api/stock/batches?productId=${selectedProduct.id}`)
       setBatches(updatedBatches)
-      await loadProducts()
-      await loadAlerts()
+      await refreshSelectedProduct(selectedProduct.id)
     } catch (err: any) {
       alert(err.message || 'İşlem başarısız')
     }
@@ -226,8 +290,7 @@ export const StokScreen: React.FC = () => {
       setToastMessage('✓ Sayım düzeltildi')
       const updatedBatches = await api<BatchItem[]>('GET', `/api/stock/batches?productId=${selectedProduct.id}`)
       setBatches(updatedBatches)
-      await loadProducts()
-      await loadAlerts()
+      await refreshSelectedProduct(selectedProduct.id)
     } catch (err: any) {
       alert(err.message || 'İşlem başarısız')
     }
@@ -235,11 +298,11 @@ export const StokScreen: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      {/* Top 4 Alert Filter Cards */}
+      {/* Top Alert Filter Cards */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
+          gridTemplateColumns: prefs.enableExpiryTracking ? 'repeat(4, 1fr)' : 'repeat(2, 1fr)',
           gap: 16,
           padding: 16,
           background: 'var(--surface)',
@@ -247,50 +310,54 @@ export const StokScreen: React.FC = () => {
         }}
       >
         {/* Tarihi Geçmiş */}
-        <div
-          onClick={() => setActiveFilter(activeFilter === 'EXPIRED' ? 'ALL' : 'EXPIRED')}
-          style={{
-            padding: 16,
-            borderRadius: 'var(--radius)',
-            cursor: 'pointer',
-            border: `2px solid ${activeFilter === 'EXPIRED' ? 'var(--red)' : 'var(--line)'}`,
-            background: activeFilter === 'EXPIRED' ? 'var(--red-bg)' : 'var(--surface)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--red)' }}>TARİHİ GEÇMİŞ</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Satışı durdurulmalı</div>
+        {prefs.enableExpiryTracking && (
+          <div
+            onClick={() => setActiveFilter(activeFilter === 'EXPIRED' ? 'ALL' : 'EXPIRED')}
+            style={{
+              padding: 16,
+              borderRadius: 'var(--radius)',
+              cursor: 'pointer',
+              border: `2px solid ${activeFilter === 'EXPIRED' ? 'var(--red)' : 'var(--line)'}`,
+              background: activeFilter === 'EXPIRED' ? 'var(--red-bg)' : 'var(--surface)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--red)' }}>TARİHİ GEÇMİŞ</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)' }}>Satışı durdurulmalı</div>
+            </div>
+            <div style={{ fontSize: 36, fontWeight: 700, color: 'var(--red)', fontVariantNumeric: 'tabular-nums' }}>
+              {alerts?.expired.length ?? 0}
+            </div>
           </div>
-          <div style={{ fontSize: 36, fontWeight: 700, color: 'var(--red)', fontVariantNumeric: 'tabular-nums' }}>
-            {alerts?.expired.length ?? 0}
-          </div>
-        </div>
+        )}
 
         {/* SKT Yaklaşan */}
-        <div
-          onClick={() => setActiveFilter(activeFilter === 'EXPIRING' ? 'ALL' : 'EXPIRING')}
-          style={{
-            padding: 16,
-            borderRadius: 'var(--radius)',
-            cursor: 'pointer',
-            border: `2px solid ${activeFilter === 'EXPIRING' ? 'var(--amber)' : 'var(--line)'}`,
-            background: activeFilter === 'EXPIRING' ? 'var(--amber-bg)' : 'var(--surface)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--amber)' }}>SKT YAKLAŞAN</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>Öne çıkarılmalı</div>
+        {prefs.enableExpiryTracking && (
+          <div
+            onClick={() => setActiveFilter(activeFilter === 'EXPIRING' ? 'ALL' : 'EXPIRING')}
+            style={{
+              padding: 16,
+              borderRadius: 'var(--radius)',
+              cursor: 'pointer',
+              border: `2px solid ${activeFilter === 'EXPIRING' ? 'var(--amber)' : 'var(--line)'}`,
+              background: activeFilter === 'EXPIRING' ? 'var(--amber-bg)' : 'var(--surface)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--amber)' }}>SKT YAKLAŞAN</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)' }}>Öne çıkarılmalı</div>
+            </div>
+            <div style={{ fontSize: 36, fontWeight: 700, color: 'var(--amber)', fontVariantNumeric: 'tabular-nums' }}>
+              {alerts?.expiringSoon.length ?? 0}
+            </div>
           </div>
-          <div style={{ fontSize: 36, fontWeight: 700, color: 'var(--amber)', fontVariantNumeric: 'tabular-nums' }}>
-            {alerts?.expiringSoon.length ?? 0}
-          </div>
-        </div>
+        )}
 
         {/* Biten */}
         <div
@@ -431,7 +498,7 @@ export const StokScreen: React.FC = () => {
                               productId: b.productId,
                               qtyReceivedMilli: b.qtyLeftMilli,
                               qtyLeftMilli: b.qtyLeftMilli,
-                              costPriceKurus: 0,
+                              unitCostKurus: 0,
                               expiryDate: b.expiryDate,
                               receivedAt: ''
                             })
@@ -528,8 +595,8 @@ export const StokScreen: React.FC = () => {
                     <tr key={p.productId} style={{ borderBottom: '1px solid var(--line)', fontSize: 16 }}>
                       <td style={{ padding: 12, fontWeight: 600 }}>{p.productName}</td>
                       <td style={{ padding: 12, color: 'var(--muted)' }}>{p.barcode || '-'}</td>
-                      <td style={{ padding: 12, textAlign: 'right', color: 'var(--red)', fontWeight: 700 }}>
-                        0 {p.unit}
+                      <td style={{ padding: 12, textAlign: 'right', color: 'var(--red)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                        {formatQty(p.stockMilli, p.unit)}
                       </td>
                     </tr>
                   ))}
@@ -811,11 +878,16 @@ export const StokScreen: React.FC = () => {
                         padding: '0 12px',
                         fontSize: 16,
                         borderRadius: 'var(--radius)',
-                        border: '2px solid var(--line)',
+                        border: `2px solid ${quickKeyConflict ? 'var(--amber-solid)' : 'var(--line)'}`,
                         width: '100%',
                         outline: 'none'
                       }}
                     />
+                    {quickKeyConflict && (
+                      <div style={{ fontSize: 13, color: 'var(--amber)', fontWeight: 600, marginTop: 4 }}>
+                        Sıra #{parsedEditQuickOrder} zaten &ldquo;{quickKeyConflict.name}&rdquo; ürününde kullanılıyor.
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -857,12 +929,13 @@ export const StokScreen: React.FC = () => {
                 }}
                 style={{ height: 44, minHeight: 44, padding: '0 16px', fontSize: 15 }}
               >
-                ⚖️ Sayım Düzelt (Mevcut: {selectedProduct.unit === 'KG' ? (selectedProduct.stockMilli / 1000).toFixed(3) : Math.round(selectedProduct.stockMilli / 1000)} {selectedProduct.unit})
+                ⚖️ Sayım Düzelt (Mevcut: {formatQty(selectedProduct.stockMilli, selectedProduct.unit)})
               </Button>
 
               <Button
                 variant="primary"
                 onClick={handleSaveProduct}
+                disabled={quickKeyConflict !== null}
                 style={{ height: 44, minHeight: 44, padding: '0 24px', fontSize: 16 }}
               >
                 Bilgileri Güncelle
@@ -894,7 +967,7 @@ export const StokScreen: React.FC = () => {
                             ? `${(b.qtyLeftMilli / 1000).toFixed(3).replace('.', ',')} kg`
                             : `${Math.round(b.qtyLeftMilli / 1000)} adet`}
                         </td>
-                        <td style={{ padding: 8, textAlign: 'right' }}>{formatTL(b.costPriceKurus)}</td>
+                        <td style={{ padding: 8, textAlign: 'right' }}>{formatTL(b.unitCostKurus)}</td>
                         <td style={{ padding: 8, textAlign: 'center' }}>
                           {b.expiryDate ? formatDateTR(b.expiryDate) : '-'}
                         </td>
@@ -1072,11 +1145,14 @@ export const StokScreen: React.FC = () => {
       <NewProductDialog
         isOpen={isNewProductOpen}
         barcode=""
+        mode="STOCK"
         onClose={() => setIsNewProductOpen(false)}
         onSaved={async () => {
           setIsNewProductOpen(false)
           setToastMessage('✓ Yeni ürün eklendi')
           await loadProducts()
+          await loadAlerts()
+          onGlobalDataChange?.()
         }}
       />
 

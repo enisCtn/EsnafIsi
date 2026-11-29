@@ -32,7 +32,9 @@ interface BackupPreview {
   lastSaleAt?: string
 }
 
-export const AyarlarScreen: React.FC = () => {
+export const AyarlarScreen: React.FC<{ onGlobalDataChange?: () => void }> = ({
+  onGlobalDataChange
+}) => {
   const [shopName, setShopName] = useState('')
   const [expiryWarnDays, setExpiryWarnDays] = useState(7)
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null)
@@ -83,14 +85,20 @@ export const AyarlarScreen: React.FC = () => {
   }, [])
 
   const handleSaveGeneral = async () => {
+    const cleanDays = Math.floor(Number(expiryWarnDays))
+    if (!Number.isFinite(cleanDays) || cleanDays < 1 || cleanDays > 90) {
+      setToastMessage('SKT uyarı eşiği 1 ile 90 gün arasında olmalıdır')
+      return
+    }
     try {
       setIsSaving(true)
       await api('PUT', '/api/settings', {
         shopName: shopName.trim(),
-        expiryWarnDays: Number(expiryWarnDays)
+        expiryWarnDays: cleanDays
       })
       setToastMessage('Genel ayarlar kaydedildi')
       await loadSettings()
+      onGlobalDataChange?.()
     } catch (err: any) {
       alert(err.message || 'Ayarlar kaydedilemedi')
     } finally {
@@ -104,6 +112,7 @@ export const AyarlarScreen: React.FC = () => {
     try {
       await api('PUT', '/api/settings', { [key]: nextValue })
       setToastMessage('Tercih güncellendi')
+      onGlobalDataChange?.()
     } catch {
       // revert on error
       setPrefs((prev) => ({ ...prev, [key]: !nextValue }))
@@ -162,16 +171,18 @@ export const AyarlarScreen: React.FC = () => {
   }
 
   const handleStartRestorePick = async () => {
+    if (!(window as any).esnaf?.backup?.restorePick) {
+      setToastMessage('Yedekten geri yükleme yalnızca masaüstü (Electron) uygulamasında kullanılabilir.')
+      return
+    }
     try {
-      if ((window as any).esnaf?.backup?.restorePick) {
-        const picked = await (window as any).esnaf.backup.restorePick()
-        if (!picked) return
-        setRestoreFilePath(picked)
-        setRestoreSecretValue('')
-        setRestorePreview(null)
-        setRestoreError(null)
-        setIsRestoreOpen(true)
-      }
+      const picked = await (window as any).esnaf.backup.restorePick()
+      if (!picked) return
+      setRestoreFilePath(picked)
+      setRestoreSecretValue('')
+      setRestorePreview(null)
+      setRestoreError(null)
+      setIsRestoreOpen(true)
     } catch (err: any) {
       alert(err.message || 'Dosya seçilemedi')
     }
@@ -212,6 +223,10 @@ export const AyarlarScreen: React.FC = () => {
   }
 
   const handleChangePassword = async () => {
+    if (!(window as any).esnaf?.backup?.changePassword) {
+      setPwChangeError('Yedek şifresi değiştirme yalnızca masaüstü (Electron) uygulamasında kullanılabilir.')
+      return
+    }
     if (newPassword.length < 6) {
       setPwChangeError('Yeni şifre en az 6 karakter olmalıdır.')
       return
@@ -241,6 +256,7 @@ export const AyarlarScreen: React.FC = () => {
       await api('POST', '/api/settings/delete-demo')
       setToastMessage('Örnek veriler başarıyla silindi')
       await loadSettings()
+      onGlobalDataChange?.()
     } catch (err: any) {
       alert(err.message || 'Örnek veriler silinemedi.')
     }
@@ -503,14 +519,17 @@ export const AyarlarScreen: React.FC = () => {
             <Button
               variant="plain"
               onClick={handleStartRestorePick}
-              style={{ flex: 1, height: 44, minHeight: 44, fontSize: 15 }}
+              style={{ flex: 1, minHeight: 44, height: 'auto', padding: '8px 12px', fontSize: 15, lineHeight: 1.25 }}
             >
               Yedekten Geri Yükle
             </Button>
             <Button
               variant="plain"
-              onClick={() => setIsPasswordChangeOpen(true)}
-              style={{ flex: 1, height: 44, minHeight: 44, fontSize: 15 }}
+              onClick={() => {
+                setPwChangeError(null)
+                setIsPasswordChangeOpen(true)
+              }}
+              style={{ flex: 1, minHeight: 44, height: 'auto', padding: '8px 12px', fontSize: 15, lineHeight: 1.25 }}
             >
               Yedek Şifresini Değiştir
             </Button>

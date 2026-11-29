@@ -346,11 +346,15 @@ export function getZReport(
   const costOfGoods = totalCostOfSales - totalCostOfRefunds
 
   const allExpenses = orm
-    .select({ amountKurus: expenses.amountKurus })
+    .select({ amountKurus: expenses.amountKurus, category: expenses.category })
     .from(expenses)
     .where(eq(expenses.sessionId, sessionId))
     .all()
-  const totalExpenses = allExpenses.reduce((acc, e) => acc + e.amountKurus, 0)
+  // Exclude owner cash withdrawals (KASADAN_CIKIS) from P&L operating expenses
+  // (withdrawals still reduce cash.expected via cashExpenses above).
+  const totalExpenses = allExpenses
+    .filter((e) => e.category !== 'KASADAN_CIKIS')
+    .reduce((acc, e) => acc + e.amountKurus, 0)
 
   const netProfit = netSales - costOfGoods - totalExpenses
 

@@ -12,7 +12,12 @@ const WHITELISTED_KEYS = [
   'lastUsbBackupAt',
   'usbVolumeSerial',
   'usbLabel',
-  'demoDataSeeded'
+  'demoDataSeeded',
+  'askMorningFloat',
+  'askEveningCashCount',
+  'enableExpiryTracking',
+  'showQuickKeys',
+  'enableVeresiyeLimitWarning'
 ] as const
 
 export function registerSettingsRoutes(

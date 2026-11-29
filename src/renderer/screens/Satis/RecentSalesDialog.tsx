@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { Dialog } from '../../ui/Dialog'
 import { Button } from '../../ui/Button'
-import { formatTL } from '../../../shared/money'
+import { QtyInput } from '../../ui/QtyInput'
+import { formatTL, lineTotal } from '../../../shared/money'
 import { formatQty } from '../../../shared/qty'
 import { defaultRefundMethod } from '../../../server/services/refunds'
 import { api } from '../../api'
@@ -50,10 +51,16 @@ export const RecentSalesDialog: React.FC<RecentSalesDialogProps> = ({
   const totalRefundAmount =
     selectedSale?.items.reduce((acc, item) => {
       const q = refundQtys[item.id] || 0
-      return acc + Math.round((q * item.unitPriceKurus) / 1000)
+      return acc + lineTotal(q, item.unitPriceKurus)
     }, 0) ?? 0
 
-  const hasAnyRefund = totalRefundAmount > 0
+  const hasOverRefund =
+    selectedSale?.items.some((item) => {
+      const remaining = item.qtyMilli - item.refundedQtyMilli
+      return (refundQtys[item.id] || 0) > remaining
+    }) ?? false
+
+  const hasAnyRefund = totalRefundAmount > 0 && !hasOverRefund
 
   const handleConfirmRefund = async () => {
     if (!selectedSale || !hasAnyRefund) return
@@ -139,59 +146,99 @@ export const RecentSalesDialog: React.FC<RecentSalesDialogProps> = ({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {selectedSale.items.map((item) => {
+              const unit = item.unit || 'ADET'
               const remaining = item.qtyMilli - item.refundedQtyMilli
               const currentReturn = refundQtys[item.id] || 0
+              const isExceeding = currentReturn > remaining
 
               return (
                 <div
                   key={item.id}
                   style={{
                     padding: 12,
-                    border: '1px solid var(--line)',
+                    border: `1px solid ${isExceeding ? 'var(--red)' : 'var(--line)'}`,
                     borderRadius: 'var(--radius)',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between'
+                    justifyContent: 'space-between',
+                    gap: 12
                   }}
                 >
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600 }}>{item.productName}</div>
                     <div style={{ fontSize: 14, color: 'var(--muted)' }}>
-                      Satılan: {formatQty(item.qtyMilli, 'ADET')} • Kalan: {formatQty(remaining, 'ADET')} • {formatTL(item.unitPriceKurus)}
+                      Satılan: {formatQty(item.qtyMilli, unit)} • Kalan: {formatQty(remaining, unit)} • {formatTL(item.unitPriceKurus)}{unit === 'KG' ? '/kg' : ''}
                     </div>
+                    {isExceeding && (
+                      <div style={{ fontSize: 13, color: 'var(--red)', fontWeight: 600, marginTop: 2 }}>
+                        İade miktarı kalan miktardan ({formatQty(remaining, unit)}) fazla olamaz.
+                      </div>
+                    )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRefundQtys({
-                          ...refundQtys,
-                          [item.id]: Math.max(0, currentReturn - 1000)
-                        })
-                      }
-                      disabled={currentReturn <= 0}
-                      style={{ width: 36, height: 36, fontSize: 18, cursor: 'pointer' }}
-                    >
-                      -
-                    </button>
-                    <span style={{ minWidth: 60, textAlign: 'center', fontWeight: 700 }}>
-                      {formatQty(currentReturn, 'ADET')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRefundQtys({
-                          ...refundQtys,
-                          [item.id]: Math.min(remaining, currentReturn + 1000)
-                        })
-                      }
-                      disabled={currentReturn >= remaining}
-                      style={{ width: 36, height: 36, fontSize: 18, cursor: 'pointer' }}
-                    >
-                      +
-                    </button>
-                  </div>
+                  {unit === 'KG' ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <QtyInput
+                        unit="KG"
+                        value={currentReturn > 0 ? currentReturn : null}
+                        onChange={(val) =>
+                          setRefundQtys({
+                            ...refundQtys,
+                            [item.id]: val ?? 0
+                          })
+                        }
+                        placeholder="0,000 kg"
+                        disabled={remaining <= 0}
+                        style={{ width: 135, height: 40, fontSize: 16, padding: '0 10px' }}
+                      />
+                      <Button
+                        type="button"
+                        variant="plain"
+                        disabled={remaining <= 0 || currentReturn === remaining}
+                        onClick={() =>
+                          setRefundQtys({
+                            ...refundQtys,
+                            [item.id]: remaining
+                          })
+                        }
+                        style={{ minHeight: 40, height: 40, padding: '0 12px', fontSize: 14 }}
+                      >
+                        Tamamı
+                      </Button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRefundQtys({
+                            ...refundQtys,
+                            [item.id]: Math.max(0, currentReturn - 1000)
+                          })
+                        }
+                        disabled={currentReturn <= 0}
+                        style={{ width: 36, height: 36, fontSize: 18, cursor: 'pointer' }}
+                      >
+                        -
+                      </button>
+                      <span style={{ minWidth: 68, textAlign: 'center', fontWeight: 700 }}>
+                        {formatQty(currentReturn, 'ADET')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRefundQtys({
+                            ...refundQtys,
+                            [item.id]: Math.min(remaining, currentReturn + 1000)
+                          })
+                        }
+                        disabled={currentReturn >= remaining}
+                        style={{ width: 36, height: 36, fontSize: 18, cursor: 'pointer' }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
                 </div>
               )
             })}

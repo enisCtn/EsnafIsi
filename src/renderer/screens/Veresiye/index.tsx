@@ -7,6 +7,7 @@ import { Toast } from '../../ui/Toast'
 import { IconAlertTriangle, IconPlus, IconCash } from '../../ui/icons'
 import { formatTL } from '../../../shared/money'
 import { formatDateTR } from '../../../shared/dates'
+import { resolvePreferences, DEFAULT_PREFERENCES, type PreferenceKeyMap } from '../../../shared/preferences'
 import type { CustomerWithBalance, LedgerRow } from '../../../shared/api-types'
 
 export const VeresiyeScreen: React.FC = () => {
@@ -15,6 +16,7 @@ export const VeresiyeScreen: React.FC = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null)
   const [history, setHistory] = useState<LedgerRow[]>([])
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [prefs, setPrefs] = useState<PreferenceKeyMap>(DEFAULT_PREFERENCES)
 
   // Dialog states
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false)
@@ -26,6 +28,7 @@ export const VeresiyeScreen: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<'NAKIT' | 'KART'>('NAKIT')
   const [paymentNote, setPaymentNote] = useState('')
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  const [confirmOverpayment, setConfirmOverpayment] = useState(false)
 
   // New customer form state
   const [newName, setNewName] = useState('')
@@ -51,6 +54,12 @@ export const VeresiyeScreen: React.FC = () => {
       // ignore
     }
   }
+
+  useEffect(() => {
+    api<Record<string, any>>('GET', '/api/settings')
+      .then((s) => setPrefs(resolvePreferences(s)))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     loadCustomers()
@@ -112,9 +121,20 @@ export const VeresiyeScreen: React.FC = () => {
     }
   }
 
+  const isOverpayment =
+    selectedCustomer != null &&
+    paymentAmountKurus != null &&
+    paymentAmountKurus > 0 &&
+    paymentAmountKurus > Math.max(0, selectedCustomer.balanceKurus)
+
   const handleReceivePayment = async () => {
     if (!selectedCustomer || !paymentAmountKurus || paymentAmountKurus <= 0) {
       setPaymentError('Lütfen geçerli bir tutar girin.')
+      return
+    }
+
+    if (isOverpayment && !confirmOverpayment) {
+      setPaymentError('Mevcut borçtan fazla ödeme almak için lütfen aşağıdaki onay kutusunu işaretleyin.')
       return
     }
 
@@ -128,6 +148,7 @@ export const VeresiyeScreen: React.FC = () => {
       setPaymentAmountKurus(null)
       setPaymentNote('')
       setPaymentError(null)
+      setConfirmOverpayment(false)
       setToastMessage('✓ Ödeme kaydedildi')
       await loadCustomers()
       const updatedHistory = await api<LedgerRow[]>('GET', `/api/customers/${selectedCustomer.id}/history`)
@@ -143,6 +164,7 @@ export const VeresiyeScreen: React.FC = () => {
     setPaymentMethod('NAKIT')
     setPaymentNote('')
     setPaymentError(null)
+    setConfirmOverpayment(false)
     setIsPaymentOpen(true)
   }
 
@@ -280,7 +302,8 @@ export const VeresiyeScreen: React.FC = () => {
                   {selectedCustomer.note && <span>Not: {selectedCustomer.note}</span>}
                 </div>
 
-                {selectedCustomer.creditLimitKurus != null &&
+                {prefs.enableVeresiyeLimitWarning &&
+                  selectedCustomer.creditLimitKurus != null &&
                   selectedCustomer.balanceKurus > selectedCustomer.creditLimitKurus && (
                     <div
                       style={{
@@ -353,7 +376,7 @@ export const VeresiyeScreen: React.FC = () => {
                       } else if (row.type === 'IADE') {
                         description = 'İade'
                       }
-                      if (row.note) {
+                      if (row.note && row.note.trim() !== description) {
                         description += ` - ${row.note}`
                       }
 
@@ -421,7 +444,11 @@ export const VeresiyeScreen: React.FC = () => {
               <MoneyInput
                 autoFocus
                 value={paymentAmountKurus}
-                onChange={setPaymentAmountKurus}
+                onChange={(val) => {
+                  setPaymentAmountKurus(val)
+                  setConfirmOverpayment(false)
+                  setPaymentError(null)
+                }}
                 style={{ width: '100%' }}
               />
             </div>
@@ -497,6 +524,50 @@ export const VeresiyeScreen: React.FC = () => {
               </span>
             </div>
 
+            {isOverpayment && (
+              <div
+                style={{
+                  padding: '12px 14px',
+                  background: 'var(--amber-bg)',
+                  border: '2px solid var(--amber-solid)',
+                  borderRadius: 'var(--radius)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--amber)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <IconAlertTriangle size={16} />
+                  <span>
+                    Girilen tutar mevcut borçtan ({formatTL(Math.max(0, selectedCustomer.balanceKurus))}) fazla.
+                    Müşteri {formatTL((paymentAmountKurus || 0) - selectedCustomer.balanceKurus)} alacaklı (avans) duruma geçecek.
+                  </span>
+                </div>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: 'var(--ink)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={confirmOverpayment}
+                    onChange={(e) => {
+                      setConfirmOverpayment(e.target.checked)
+                      setPaymentError(null)
+                    }}
+                    style={{ width: 18, height: 18, cursor: 'pointer' }}
+                  />
+                  <span>Fazla ödemeyi (alacak/avans) onaylıyorum</span>
+                </label>
+              </div>
+            )}
+
             {paymentError && (
               <div style={{ color: 'var(--red)', fontSize: 14, fontWeight: 600 }}>{paymentError}</div>
             )}
@@ -508,7 +579,7 @@ export const VeresiyeScreen: React.FC = () => {
               <Button
                 variant="green"
                 onClick={handleReceivePayment}
-                disabled={!paymentAmountKurus || paymentAmountKurus <= 0}
+                disabled={!paymentAmountKurus || paymentAmountKurus <= 0 || (isOverpayment && !confirmOverpayment)}
               >
                 Ödemeyi Kaydet
               </Button>

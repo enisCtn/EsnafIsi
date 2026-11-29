@@ -28,6 +28,7 @@ blob-report/
 db.key
 bmk.key
 backup.wraps.json
+backup-wraps.json
 
 # OS, Editor & Logs
 .DS_Store

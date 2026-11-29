@@ -13,7 +13,7 @@ import { lineTotal } from '../../shared/money'
 import { AppError } from './errors'
 import { consumeStock } from './stock'
 import { getCustomerBalance } from './customers'
-import type { PaymentMethod } from '../../shared/enums'
+import type { PaymentMethod, Unit } from '../../shared/enums'
 
 export interface SaleItemInput {
   productId: number
@@ -44,6 +44,7 @@ export interface SaleSummaryItem {
   id: number
   productId: number
   productName: string
+  unit: Unit
   qtyMilli: number
   unitPriceKurus: number
   lineTotalKurus: number
@@ -250,6 +251,7 @@ export function listRecentSales(
       saleId: saleItems.saleId,
       productId: saleItems.productId,
       productName: products.name,
+      unit: products.unit,
       qtyMilli: saleItems.qtyMilli,
       unitPriceKurus: saleItems.unitPriceKurus,
       lineTotalKurus: saleItems.lineTotalKurus,
@@ -305,6 +307,7 @@ export function listRecentSales(
         id: i.id,
         productId: i.productId,
         productName: i.productName,
+        unit: i.unit,
         qtyMilli: i.qtyMilli,
         unitPriceKurus: i.unitPriceKurus,
         lineTotalKurus: i.lineTotalKurus,

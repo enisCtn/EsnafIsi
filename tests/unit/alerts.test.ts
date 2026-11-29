@@ -83,8 +83,17 @@ describe('alerts service', () => {
         items: [{ productId: p2.id, qtyMilli: 2000, unitCostKurus: 1000 }]
       })
 
+      // Product sold without ever receiving a batch -> negative stock -> outOfStock
+      const p3 = createProduct(orm, {
+        name: 'Kahve',
+        unit: 'ADET',
+        salePriceKurus: 5000
+      })
+      consumeStock(orm, p3.id, 1000, 'SATIS')
+
       const alerts = getAlerts(orm)
       expect(alerts.outOfStock.some((a) => a.productId === p1.id)).toBe(true)
+      expect(alerts.outOfStock.some((a) => a.productId === p3.id && a.stockMilli === -1000)).toBe(true)
       expect(alerts.lowStock.some((a) => a.productId === p2.id)).toBe(true)
     } finally {
       db.close()

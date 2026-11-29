@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient, api } from './api'
 import { TabBar, type TabKey } from './ui/TabBar'
@@ -6,7 +6,7 @@ import { Banner } from './ui/Banner'
 import { SatisScreen } from './screens/Satis'
 import { VeresiyeScreen } from './screens/Veresiye'
 import { MalGirisiScreen } from './screens/MalGirisi'
-import { StokScreen } from './screens/Stok'
+import { StokScreen, type StokFilterKey } from './screens/Stok'
 import { GiderScreen } from './screens/Gider'
 import { GunSonuScreen } from './screens/GunSonu'
 import { AyarlarScreen } from './screens/Ayarlar'
@@ -21,8 +21,12 @@ export default function App() {
   const [session, setSession] = useState<(CashSession & { isStale?: boolean }) | null>(null)
   const [setupDone, setSetupDone] = useState<boolean>(true) // true by default until loaded
   const [settings, setSettings] = useState<Record<string, any>>({})
+  const [stokFilterRequest, setStokFilterRequest] = useState<{
+    filter: StokFilterKey
+    nonce: number
+  } | null>(null)
 
-  useEffect(() => {
+  const refreshGlobalState = useCallback(() => {
     api<Record<string, any>>('GET', '/api/settings')
       .then((s) => {
         setSettings(s)
@@ -39,7 +43,11 @@ export default function App() {
     api<(CashSession & { isStale?: boolean }) | null>('GET', '/api/cash/session')
       .then((res) => setSession(res))
       .catch(() => {})
-  }, [activeTab])
+  }, [])
+
+  useEffect(() => {
+    refreshGlobalState()
+  }, [activeTab, refreshGlobalState])
 
   if (!setupDone) {
     return (
@@ -108,20 +116,31 @@ export default function App() {
               variant="amber"
               message={`${alerts.expiringSoon.length} ürünün son kullanma tarihi yaklaşıyor`}
               actionText="Göster"
-              onAction={() => setActiveTab('STOK')}
+              onAction={() => {
+                setStokFilterRequest({ filter: 'EXPIRING', nonce: Date.now() })
+                setActiveTab('STOK')
+              }}
             />
           )}
 
-        <main style={{ flex: 1, overflow: 'hidden' }}>
-          {activeTab === 'SATIS' && <SatisScreen />}
+        <main style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+          {activeTab === 'SATIS' && <SatisScreen onGlobalDataChange={refreshGlobalState} />}
           {activeTab === 'VERESIYE' && <VeresiyeScreen />}
-          {activeTab === 'MAL_GIRISI' && <MalGirisiScreen />}
-          {activeTab === 'STOK' && <StokScreen />}
+          {activeTab === 'MAL_GIRISI' && <MalGirisiScreen onGlobalDataChange={refreshGlobalState} />}
+          {activeTab === 'STOK' && (
+            <StokScreen
+              requestedFilter={stokFilterRequest}
+              onGlobalDataChange={refreshGlobalState}
+            />
+          )}
           {activeTab === 'GIDER' && <GiderScreen />}
           {activeTab === 'GUN_SONU' && (
-            <GunSonuScreen onNavigateToStok={() => setActiveTab('STOK')} />
+            <GunSonuScreen
+              onNavigateToStok={() => setActiveTab('STOK')}
+              onGlobalDataChange={refreshGlobalState}
+            />
           )}
-          {activeTab === 'AYARLAR' && <AyarlarScreen />}
+          {activeTab === 'AYARLAR' && <AyarlarScreen onGlobalDataChange={refreshGlobalState} />}
         </main>
       </div>
     </QueryClientProvider>

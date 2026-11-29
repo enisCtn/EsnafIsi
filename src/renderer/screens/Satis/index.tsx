@@ -26,7 +26,9 @@ import { SplitPaymentDialog } from './SplitPaymentDialog'
 import { StartDayDialog } from './StartDayDialog'
 import { RecentSalesDialog } from './RecentSalesDialog'
 
-export const SatisScreen: React.FC = () => {
+export const SatisScreen: React.FC<{ onGlobalDataChange?: () => void }> = ({
+  onGlobalDataChange
+}) => {
   const [basket, setBasket] = useState<BasketItem[]>([])
   const [selectedIndex, setSelectedIndex] = useState<number>(0)
   const [scanText, setScanText] = useState('')
@@ -172,7 +174,7 @@ export const SatisScreen: React.FC = () => {
 
     window.addEventListener('keydown', handleGlobalKeyDown)
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
-  }, [isAnyDialogOpen, basket])
+  }, [isAnyDialogOpen, basket, selectedIndex])
 
   // Live text search dropdown
   useEffect(() => {
@@ -269,9 +271,9 @@ export const SatisScreen: React.FC = () => {
     }
   }
 
-  const changeSelectedQty = (deltaAdet: number) => {
-    if (basket.length === 0 || selectedIndex >= basket.length) return
-    const item = basket[selectedIndex]
+  const changeItemQtyAt = (index: number, deltaAdet: number) => {
+    if (index < 0 || index >= basket.length) return
+    const item = basket[index]
     if (item.product.unit === 'KG') {
       setKgDialogProduct(item.product)
       return
@@ -279,22 +281,30 @@ export const SatisScreen: React.FC = () => {
 
     const nextQty = item.qtyMilli + deltaAdet * 1000
     if (nextQty <= 0) {
-      removeSelectedItem()
+      removeItemAt(index)
     } else {
       setBasket((prev) => {
         const next = [...prev]
-        next[selectedIndex] = { ...item, qtyMilli: nextQty }
+        next[index] = { ...item, qtyMilli: nextQty }
         return next
       })
     }
   }
 
-  const removeSelectedItem = () => {
+  const removeItemAt = (index: number) => {
     setBasket((prev) => {
-      const next = prev.filter((_, idx) => idx !== selectedIndex)
+      const next = prev.filter((_, idx) => idx !== index)
       setSelectedIndex((old) => Math.min(old, Math.max(0, next.length - 1)))
       return next
     })
+  }
+
+  const changeSelectedQty = (deltaAdet: number) => {
+    changeItemQtyAt(selectedIndex, deltaAdet)
+  }
+
+  const removeSelectedItem = () => {
+    removeItemAt(selectedIndex)
   }
 
   const basketTotalKurus = basket.reduce(
@@ -333,6 +343,7 @@ export const SatisScreen: React.FC = () => {
       setIsCardOpen(false)
       setIsVeresiyeOpen(false)
       setIsSplitOpen(false)
+      onGlobalDataChange?.()
 
       setTimeout(() => {
         scanInputRef.current?.focus()
@@ -348,10 +359,13 @@ export const SatisScreen: React.FC = () => {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: 'calc(100vh - 60px)',
-        padding: 16,
-        gap: 16,
-        position: 'relative'
+        height: '100%',
+        minHeight: 0,
+        boxSizing: 'border-box',
+        padding: 14,
+        gap: 12,
+        position: 'relative',
+        overflow: 'hidden'
       }}
     >
       {/* Top Scan & Search Bar */}
@@ -489,9 +503,10 @@ export const SatisScreen: React.FC = () => {
             }}
           >
             <div style={{ flex: 1 }}>Ürün Adı</div>
-            <div style={{ width: 140, textAlign: 'center' }}>Miktar</div>
-            <div style={{ width: 120, textAlign: 'right' }}>Birim Fiyat</div>
-            <div style={{ width: 140, textAlign: 'right' }}>Tutar</div>
+            <div style={{ width: 170, textAlign: 'center' }}>Miktar</div>
+            <div style={{ width: 110, textAlign: 'right' }}>Birim Fiyat</div>
+            <div style={{ width: 120, textAlign: 'right' }}>Tutar</div>
+            <div style={{ width: 40 }} />
           </div>
 
           {/* Basket Items List */}
@@ -507,23 +522,109 @@ export const SatisScreen: React.FC = () => {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '14px 16px',
+                    padding: '10px 16px',
                     borderBottom: '1px solid var(--line)',
                     backgroundColor: isSelected ? 'var(--focus)' : 'transparent',
                     color: isSelected ? '#FFFFFF' : 'var(--ink)',
                     cursor: 'pointer',
-                    fontSize: 20
+                    fontSize: 19
                   }}
                 >
                   <div style={{ flex: 1, fontWeight: 600 }}>{item.product.name}</div>
-                  <div style={{ width: 140, textAlign: 'center', fontWeight: 600 }} className="tabular-nums">
-                    {formatQty(item.qtyMilli, item.product.unit)}
+                  <div
+                    style={{
+                      width: 170,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      fontWeight: 600
+                    }}
+                    className="tabular-nums"
+                  >
+                    {item.product.unit === 'ADET' && (
+                      <button
+                        type="button"
+                        aria-label={`${item.product.name} azalt`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedIndex(idx)
+                          changeItemQtyAt(idx, -1)
+                        }}
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 6,
+                          border: `1px solid ${isSelected ? 'rgba(255,255,255,0.5)' : 'var(--line-strong)'}`,
+                          background: isSelected ? 'rgba(255,255,255,0.18)' : 'var(--bg)',
+                          color: isSelected ? '#FFFFFF' : 'var(--ink)',
+                          fontWeight: 700,
+                          fontSize: 18,
+                          cursor: 'pointer',
+                          lineHeight: 1
+                        }}
+                      >
+                        -
+                      </button>
+                    )}
+                    <span style={{ minWidth: 74, textAlign: 'center' }}>
+                      {formatQty(item.qtyMilli, item.product.unit)}
+                    </span>
+                    {item.product.unit === 'ADET' && (
+                      <button
+                        type="button"
+                        aria-label={`${item.product.name} artır`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedIndex(idx)
+                          changeItemQtyAt(idx, 1)
+                        }}
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 6,
+                          border: `1px solid ${isSelected ? 'rgba(255,255,255,0.5)' : 'var(--line-strong)'}`,
+                          background: isSelected ? 'rgba(255,255,255,0.18)' : 'var(--bg)',
+                          color: isSelected ? '#FFFFFF' : 'var(--ink)',
+                          fontWeight: 700,
+                          fontSize: 18,
+                          cursor: 'pointer',
+                          lineHeight: 1
+                        }}
+                      >
+                        +
+                      </button>
+                    )}
                   </div>
-                  <div style={{ width: 120, textAlign: 'right' }} className="tabular-nums">
+                  <div style={{ width: 110, textAlign: 'right' }} className="tabular-nums">
                     {formatTL(item.unitPriceKurus)}
                   </div>
-                  <div style={{ width: 140, textAlign: 'right', fontWeight: 700 }} className="tabular-nums">
+                  <div style={{ width: 120, textAlign: 'right', fontWeight: 700 }} className="tabular-nums">
                     {formatTL(itemTotal)}
+                  </div>
+                  <div style={{ width: 40, textAlign: 'right' }}>
+                    <button
+                      type="button"
+                      aria-label={`${item.product.name} sil`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        removeItemAt(idx)
+                      }}
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 6,
+                        border: 'none',
+                        background: 'transparent',
+                        color: isSelected ? '#FFFFFF' : 'var(--red)',
+                        fontWeight: 700,
+                        fontSize: 16,
+                        cursor: 'pointer'
+                      }}
+                      title="Satırı Sil"
+                    >
+                      ✕
+                    </button>
                   </div>
                 </div>
               )
@@ -758,7 +859,10 @@ export const SatisScreen: React.FC = () => {
 
       <StartDayDialog
         isOpen={isStartDayOpen}
-        onStarted={() => setIsStartDayOpen(false)}
+        onStarted={() => {
+          setIsStartDayOpen(false)
+          onGlobalDataChange?.()
+        }}
       />
 
       <RecentSalesDialog
@@ -767,6 +871,7 @@ export const SatisScreen: React.FC = () => {
         onRefundSuccess={() => {
           setToastMessage('İade işlemi tamamlandı')
           setToastType('success')
+          onGlobalDataChange?.()
         }}
       />
 

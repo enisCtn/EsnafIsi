@@ -5,7 +5,7 @@ import { createProduct } from '../../src/server/services/products'
 import { receiveStock } from '../../src/server/services/stock'
 import { completeSale } from '../../src/server/services/sales'
 import { refundSale } from '../../src/server/services/refunds'
-import { addExpense } from '../../src/server/services/expenses'
+import { addExpense, cashWithdrawal } from '../../src/server/services/expenses'
 import { getRangeReport } from '../../src/server/services/reports'
 import { todayLocal } from '../../src/shared/dates'
 import { saleItems } from '../../src/server/db/schema'
@@ -57,6 +57,13 @@ describe('reports service', () => {
         sessionId: session.id
       })
 
+      // Owner cash withdrawal ₺20 (should NOT inflate P&L operating expenses)
+      cashWithdrawal(orm, {
+        amountKurus: 2000,
+        note: 'Şahsi çekim',
+        sessionId: session.id
+      })
+
       // Range Report for today
       const report = getRangeReport(orm, { fromDay: today, toDay: today })
 
@@ -72,9 +79,12 @@ describe('reports service', () => {
       // Net profit = revenueNet (20000) - costOfGoods (12000) - expenses (5000) = 3000 (₺30,00)
       expect(report.profit.net).toBe(3000)
 
-      // Top products has Peynir
+      // Top products has Peynir with NET qty & revenue (2 sold - 1 refunded = 1)
       expect(report.topProducts.length).toBe(1)
       expect(report.topProducts[0].name).toBe('Peynir 1kg')
+      expect(report.topProducts[0].unit).toBe('ADET')
+      expect(report.topProducts[0].qtyMilli).toBe(1000)
+      expect(report.topProducts[0].revenueKurus).toBe(20000)
 
       // byDay has today
       expect(report.byDay.length).toBe(1)

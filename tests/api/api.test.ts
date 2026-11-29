@@ -260,4 +260,78 @@ describe('HTTP API full integration suite', () => {
       db.close()
     }
   })
+
+  it('persists all 5 modular preference flags via PUT/GET /api/settings and exposes unit on /api/sales/recent', async () => {
+    const { db } = createTestDb()
+    try {
+      const server = buildServer(db, TOKEN)
+
+      const putRes = await server.inject({
+        method: 'PUT',
+        url: '/api/settings',
+        headers: { 'x-esnaf-token': TOKEN },
+        payload: {
+          askMorningFloat: false,
+          askEveningCashCount: false,
+          enableExpiryTracking: false,
+          showQuickKeys: false,
+          enableVeresiyeLimitWarning: false
+        }
+      })
+      expect(putRes.statusCode).toBe(200)
+      expect(putRes.json()).toMatchObject({
+        askMorningFloat: false,
+        askEveningCashCount: false,
+        enableExpiryTracking: false,
+        showQuickKeys: false,
+        enableVeresiyeLimitWarning: false
+      })
+
+      const getRes = await server.inject({
+        method: 'GET',
+        url: '/api/settings',
+        headers: { 'x-esnaf-token': TOKEN }
+      })
+      expect(getRes.statusCode).toBe(200)
+      expect(getRes.json()).toMatchObject({
+        askMorningFloat: false,
+        askEveningCashCount: false,
+        enableExpiryTracking: false,
+        showQuickKeys: false,
+        enableVeresiyeLimitWarning: false
+      })
+
+      // Auto-open day (since askMorningFloat is false), create KG product, sell 0.5 kg, check recent sales unit
+      const prodRes = await server.inject({
+        method: 'POST',
+        url: '/api/products',
+        headers: { 'x-esnaf-token': TOKEN },
+        payload: { name: 'Kaşar', unit: 'KG', salePriceKurus: 20000 }
+      })
+      const product = prodRes.json()
+
+      const saleRes = await server.inject({
+        method: 'POST',
+        url: '/api/sales',
+        headers: { 'x-esnaf-token': TOKEN },
+        payload: {
+          items: [{ productId: product.id, qtyMilli: 500 }],
+          payments: [{ method: 'NAKIT', amountKurus: 10000 }]
+        }
+      })
+      expect(saleRes.statusCode).toBe(201)
+
+      const recentRes = await server.inject({
+        method: 'GET',
+        url: '/api/sales/recent',
+        headers: { 'x-esnaf-token': TOKEN }
+      })
+      expect(recentRes.statusCode).toBe(200)
+      const recent = recentRes.json()
+      expect(recent[0].items[0].unit).toBe('KG')
+      expect(recent[0].items[0].qtyMilli).toBe(500)
+    } finally {
+      db.close()
+    }
+  })
 })

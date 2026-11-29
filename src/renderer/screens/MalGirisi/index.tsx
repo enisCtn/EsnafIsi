@@ -28,7 +28,9 @@ interface PendingItem {
   expiryDate: string | null
 }
 
-export const MalGirisiScreen: React.FC = () => {
+export const MalGirisiScreen: React.FC<{ onGlobalDataChange?: () => void }> = ({
+  onGlobalDataChange
+}) => {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('')
   const [isNewSupplierOpen, setIsNewSupplierOpen] = useState(false)
@@ -241,6 +243,7 @@ export const MalGirisiScreen: React.FC = () => {
       setPendingItems([])
       setSelectedSupplierId('')
       setActiveProduct(null)
+      onGlobalDataChange?.()
       scanInputRef.current?.focus()
     } catch (err: any) {
       alert(err.message || 'Mal girişi kaydedilemedi')

@@ -162,10 +162,14 @@ export const GiderScreen: React.FC = () => {
     .reduce((sum, e) => sum + e.amountKurus, 0)
 
   const totalBankExpenses = expenses
-    .filter((e) => e.source === 'BANKA')
+    .filter((e) => e.source === 'BANKA' && e.category !== 'IKRAM')
     .reduce((sum, e) => sum + e.amountKurus, 0)
 
-  const grandTotal = totalCashExpenses + totalBankExpenses
+  const totalIkramExpenses = expenses
+    .filter((e) => e.category === 'IKRAM')
+    .reduce((sum, e) => sum + e.amountKurus, 0)
+
+  const grandTotal = totalCashExpenses + totalBankExpenses + totalIkramExpenses
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
@@ -290,11 +294,25 @@ export const GiderScreen: React.FC = () => {
                           borderRadius: 'var(--radius)',
                           fontSize: 13,
                           fontWeight: 700,
-                          background: e.source === 'KASA' ? 'var(--amber-bg)' : 'var(--green-bg)',
-                          color: e.source === 'KASA' ? 'var(--amber)' : 'var(--green)'
+                          background:
+                            e.category === 'IKRAM'
+                              ? 'var(--bg)'
+                              : e.source === 'KASA'
+                                ? 'var(--amber-bg)'
+                                : 'var(--green-bg)',
+                          color:
+                            e.category === 'IKRAM'
+                              ? 'var(--blue)'
+                              : e.source === 'KASA'
+                                ? 'var(--amber)'
+                                : 'var(--green)'
                         }}
                       >
-                        {e.source === 'KASA' ? 'KASADAN' : 'BANKADAN'}
+                        {e.category === 'IKRAM'
+                          ? 'STOKTAN'
+                          : e.source === 'KASA'
+                            ? 'KASADAN'
+                            : 'BANKADAN'}
                       </span>
                     </td>
                     <td style={{ padding: 14, color: 'var(--muted)' }}>{e.note || '-'}</td>
@@ -341,6 +359,14 @@ export const GiderScreen: React.FC = () => {
               {formatTL(totalBankExpenses)}
             </span>
           </div>
+          {totalIkramExpenses > 0 && (
+            <div>
+              <span style={{ fontSize: 14, color: 'var(--muted)', display: 'block' }}>STOKTAN İKRAM</span>
+              <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--blue)', fontVariantNumeric: 'tabular-nums' }}>
+                {formatTL(totalIkramExpenses)}
+              </span>
+            </div>
+          )}
         </div>
 
         <div>

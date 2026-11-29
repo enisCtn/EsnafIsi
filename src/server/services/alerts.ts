@@ -36,7 +36,11 @@ export function getAlerts(
   orm: BetterSQLite3Database<Record<string, unknown>>,
   today = todayLocal()
 ): AlertsResult {
-  const warnDays = getSetting<number>(orm, 'expiryWarnDays', 7)
+  const rawWarnDays = getSetting<number | null>(orm, 'expiryWarnDays', 7)
+  const warnDays =
+    typeof rawWarnDays === 'number' && Number.isFinite(rawWarnDays) && rawWarnDays >= 1
+      ? Math.floor(rawWarnDays)
+      : 7
   const warnDateLimit = addDays(today, warnDays)
 
   // 1. Expired batches: expiryDate < today and qtyLeft > 0
@@ -104,7 +108,7 @@ export function getAlerts(
   for (const p of allActiveProducts) {
     const stockMilli = getStockMilli(orm, p.id)
 
-    if (stockMilli <= 0 && productsWithBatches.has(p.id)) {
+    if (stockMilli < 0 || (stockMilli === 0 && productsWithBatches.has(p.id))) {
       outOfStock.push({
         productId: p.id,
         productName: p.name,
